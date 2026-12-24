@@ -1,4 +1,4 @@
-// As regras do Mistral, puras (sem Android), com testes em RegrasTest: os sites regrados, a rodada de cada um
+// As regras do Mistral, puras (sem Android), com testes em RegrasTest: os sites regrados, a rodada dos dois
 // (7 min de uso, depois 15 min bloqueado pelo relógio), quando um momento conta como uso e o que a manhã do Tourbillon muda.
 // A conta do uso do dia por app (para o Chiron) também mora aqui, com testes em UsoTest.
 package io.github.luiz_nast.mistral
@@ -7,7 +7,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
-/** Uso liberado por rodada; passou disso, o site fica bloqueado por [BLOQUEIO_MS] (o dono, 10-30: "7 min liberados, 15 bloqueados"). */
+/** Uso liberado por rodada; passou disso, os dois sites ficam bloqueados por [BLOQUEIO_MS] (o dono, 10-30: "7 min liberados, 15 bloqueados"). */
 const val LIVRE_MS = 7 * 60_000L
 
 /** O bloqueio depois da rodada, pelo relógio: conta com o celular no bolso também. */
@@ -66,8 +66,8 @@ fun siteDoDominio(host: String): Site? {
 }
 
 /**
- * A rodada de um site: quanto já foi [usadoMs] nela e, passado o [LIVRE_MS], até quando (epoch, ms) ele fica
- * [bloqueadoAte]. 0 = livre.
+ * A rodada, uma só para os dois sites: quanto já foi [usadoMs] nela e, passado o [LIVRE_MS], até quando (epoch, ms)
+ * eles ficam bloqueados ([bloqueadoAte]). 0 = livre.
  */
 data class Rodada(val usadoMs: Long = 0L, val bloqueadoAte: Long = 0L) {
     fun bloqueada(agora: Long): Boolean = agora < bloqueadoAte
