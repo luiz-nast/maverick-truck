@@ -45,20 +45,21 @@ object Notificacoes {
         )
     }
 
-    private fun abrirApp(ctx: Context): PendingIntent =
-        PendingIntent.getActivity(ctx, 0, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+    /** O que as três têm igual: o ícone, os textos e o toque que abre o app. */
+    private fun base(ctx: Context, canal: String, titulo: String, texto: String) =
+        NotificationCompat.Builder(ctx, canal)
+            .setSmallIcon(R.drawable.ic_notificacao)
+            .setContentTitle(titulo)
+            .setContentText(texto)
+            .setContentIntent(PendingIntent.getActivity(ctx, 0, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE))
 
     /** A notificação fixa do escudo, com [texto]. */
     fun estado(ctx: Context, texto: String): Notification =
-        NotificationCompat.Builder(ctx, CANAL_ESTADO)
-            .setSmallIcon(R.drawable.ic_notificacao)
-            .setContentTitle("Mistral")
-            .setContentText(texto)
+        base(ctx, CANAL_ESTADO, "Mistral", texto)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setShowWhen(false)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
-            .setContentIntent(abrirApp(ctx))
             .build()
 
     fun mostrarEstado(ctx: Context, texto: String) = notificar(ctx, ID_ESTADO, estado(ctx, texto))
@@ -66,27 +67,19 @@ object Notificacoes {
     /** O [site] está bloqueado até [ate] (epoch): o aviso por cima, que some sozinho quando o bloqueio acaba. */
     fun avisarBloqueio(ctx: Context, site: Site, ate: Long) {
         val hora = DateTimeFormatter.ofPattern("HH:mm").format(Instant.ofEpochMilli(ate).atZone(ZoneId.systemDefault()))
-        val aviso = NotificationCompat.Builder(ctx, CANAL_BLOQUEIO)
-            .setSmallIcon(R.drawable.ic_notificacao)
-            .setContentTitle("${site.nome} blocked")
-            .setContentText("Your ${LIVRE_MS / 60_000} minutes are up. Free again at $hora.")
+        val aviso = base(ctx, CANAL_BLOQUEIO, "${site.nome} blocked", "Your ${LIVRE_MS / 60_000} minutes are up. Free again at $hora.")
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_STATUS)
             .setAutoCancel(true)
             .setTimeoutAfter((ate - System.currentTimeMillis()).coerceAtLeast(1_000))
-            .setContentIntent(abrirApp(ctx))
             .build()
         notificar(ctx, ID_BLOQUEIO + site.ordinal, aviso)
     }
 
     /** O escudo caiu (a VPN foi tirada, a permissão dela sumiu, ou o Android não o deixou de pé): tocar abre o app pra religar. */
     fun avisarReligar(ctx: Context) {
-        val aviso = NotificationCompat.Builder(ctx, CANAL_BLOQUEIO)
-            .setSmallIcon(R.drawable.ic_notificacao)
-            .setContentTitle("Mistral is off")
-            .setContentText("Instagram and YouTube are not limited. Tap to turn it back on.")
+        val aviso = base(ctx, CANAL_BLOQUEIO, "Mistral is off", "Instagram and YouTube are not limited. Tap to turn it back on.")
             .setAutoCancel(true)
-            .setContentIntent(abrirApp(ctx))
             .build()
         notificar(ctx, ID_RELIGAR, aviso)
     }
