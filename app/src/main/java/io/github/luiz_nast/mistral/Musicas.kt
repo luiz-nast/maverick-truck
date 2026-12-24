@@ -68,8 +68,5 @@ const val VOLUME_DA_MUSICA = 0.35f
 fun volumeDaMusica(maximo: Int): Int = (maximo * VOLUME_DA_MUSICA).roundToInt().coerceIn(1, maximo.coerceAtLeast(1))
 
 /** O próximo som, aleatório, sem repetir o [anterior] quando há outro; null com a biblioteca vazia. */
-fun sortearSom(nomes: List<String>, anterior: String?, sorteio: Random = Random): String? {
-    if (nomes.isEmpty()) return null
-    val outros = nomes.filter { it != anterior }.ifEmpty { nomes }
-    return outros[sorteio.nextInt(outros.size)]
-}
+fun sortearSom(nomes: List<String>, anterior: String?, sorteio: Random = Random): String? =
+    nomes.filter { it != anterior }.ifEmpty { nomes }.randomOrNull(sorteio)
