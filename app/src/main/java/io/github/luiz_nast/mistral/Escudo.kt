@@ -231,7 +231,6 @@ class Escudo : VpnService() {
         val (dosSites, deOutro) = pedidos.de(navegadores[naFrente], lidoEm)
         val emUso = siteEmUso(naFrente, navegadores.keys, dosSites, lidoEm, naFrenteDesde, deOutro)
         val etapa = etapaDaManha(agora)
-        // Uma rodada só: o tempo do Instagram e do YouTube soma junto, e o bloqueio vale pros dois ([Estado.rodada])
         val antes = Estado.rodada.value
         val (depois, ejetar) = decidir(antes, emUso, etapa, agora, passou)
         // O uso de tela que o Chiron lê: só o site visível conta (a tela de bloqueio por cima não é uso), e só com o celular desbloqueado
@@ -243,7 +242,6 @@ class Escudo : VpnService() {
         Estado.atualizar(depois, gravar)
         if (gravar) gravadoEm = agora
         if (comecou) Log.i(TAG, "Escudo: 7 min usados (Instagram + YouTube), os dois bloqueados por ${BLOQUEIO_MS / 60_000} min")
-        // Bloqueado (ou trancado pela manhã) e um dos dois na frente (o app, ou um navegador no site): a tela de bloqueio aparece por cima dele
         if (ejetar != null) {
             medidor.esconder()
             cobertura.mostrar(ejetar, depois.bloqueadoAte, naFrente.takeIf { it in navegadores }, naManha = etapa != null)
@@ -252,7 +250,6 @@ class Escudo : VpnService() {
         } else {
             cobertura.esconder()
             avisadoNaFrente = null
-            // Livre, com o Instagram ou o YouTube na frente: a plaquinha do tempo (igual à do Maverick do computador)
             if (emUso != null && etapa == null) medidor.mostrar(emUso, depois.usadoMs, LIVRE_MS) else medidor.esconder()
         }
         atualizarNotificacao(agora, depois, etapa, forcar = virou)
@@ -435,7 +432,6 @@ class Escudo : VpnService() {
         return servidores
     }
 
-    /** Um pacote pro túnel de agora (uma resposta que chega depois de uma troca de túnel vai pro novo, não se perde). */
     private fun escrever(pacote: ByteArray) {
         synchronized(travaDaSaida) { runCatching { saida?.write(pacote) } }
     }
