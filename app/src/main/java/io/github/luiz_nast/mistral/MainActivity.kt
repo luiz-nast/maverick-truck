@@ -2,14 +2,12 @@
 // é o escudo ([Escudo]); aqui só se desenha o [Estado].
 package io.github.luiz_nast.mistral
 
-import android.Manifest
+import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.VpnService
-import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
@@ -133,8 +131,7 @@ class MainActivity : ComponentActivity() {
 /** Uma permissão da lista: [ok] ou o botão que leva até ela. Sem uma [essencial], nada é bloqueado. */
 private class Permissao(val nome: String, val pra: String, val ok: Boolean, val essencial: Boolean = false, val abrir: () -> Unit)
 
-private fun notificacoesOk(ctx: Context) = Build.VERSION.SDK_INT < 33 ||
-    ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+private fun notificacoesOk(ctx: Context) = ctx.getSystemService(NotificationManager::class.java).areNotificationsEnabled()
 
 private fun bateriaOk(ctx: Context) = ctx.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(ctx.packageName)
 
