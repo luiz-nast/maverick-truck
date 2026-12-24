@@ -97,7 +97,7 @@ class ManhaTest {
     fun oYoutubeDentroDoTourbillonNaoConta() {
         // A página do YouTube da câmera é um WebView do Tourbillon: ele não é navegador nem app regrado
         val nav = setOf("com.android.chrome")
-        val yt = mapOf(Site.YOUTUBE to Consulta(agora - 1_000, -1))
-        assertNull(siteEmUso("com.implacavel.alarme", 10_300, nav, yt, agora))
+        val yt = mapOf(Site.YOUTUBE to agora - 1_000)
+        assertNull(siteEmUso("com.implacavel.alarme", nav, yt, agora))
     }
 }

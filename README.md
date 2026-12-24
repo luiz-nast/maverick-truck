@@ -147,7 +147,7 @@ Most app blockers watch the screen through an accessibility service and press Ho
 
 | File | What it does |
 |---|---|
-| `Regras.kt` | Pure rules, tested: the two sites (`Site`: packages, ruled domains), `siteDoDominio`, the round (`Rodada.avancar`, `LIVRE_MS` = 7 min, `BLOQUEIO_MS` = 15 min), `siteEmUso` (with who asked: `Consulta`), the morning stages (`Etapa`, `etapaQueVale`, `decidir`), the usage of the day (`UsoDoDia`, `siteVisivel`, `somarUso`, `podarUso`) |
+| `Regras.kt` | Pure rules, tested: the two sites (`Site`: packages, ruled domains), `siteDoDominio`, the round (`Rodada.avancar`, `LIVRE_MS` = 7 min, `BLOQUEIO_MS` = 15 min), `siteEmUso`, the morning stages (`Etapa`, `etapaQueVale`, `decidir`), the usage of the day (`UsoDoDia`, `siteVisivel`, `somarUso`, `podarUso`) |
 | `Pedidos.kt` | Who asked the DNS for what, kept per app; pure, tested (`PedidosTest`) |
 | `Dns.kt` | Pure packet work, tested: read a DNS question from an IPv4/UDP packet (`lerPerguntaDns`), the question name, the 10 s TTL rewrite (`encurtarTtl`), build an IPv4/UDP packet with both checksums |
 | `Escudo.kt` | The `VpnService`: the 1 s tick (usage, rounds, notices, the cover), the DNS-only tunnel (never blocks; rebuilt only if its reader dies or it does not come up), the reader thread (`Os.poll`), forwarding to the real DNS through protected sockets (re-read on every network change), who asked (`getConnectionOwnerUid`) |

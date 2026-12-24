@@ -69,35 +69,29 @@ class RegrasTest {
     @Test
     fun oQueContaComoUso() {
         val navegadores = setOf("com.android.chrome", "com.sec.android.app.sbrowser")
-        val chrome = 10_123
         val agora = 5_000_000L
-        val uso = { naFrente: String?, consultas: Map<Site, Consulta> -> siteEmUso(naFrente, chrome, navegadores, consultas, agora) }
-        assertEquals(Site.INSTAGRAM, siteEmUso("com.instagram.android", 10_200, navegadores, emptyMap(), agora))
-        assertEquals(Site.YOUTUBE, siteEmUso("com.google.android.youtube", 10_201, navegadores, emptyMap(), agora))
+        val uso = { naFrente: String?, consultas: Map<Site, Long> -> siteEmUso(naFrente, navegadores, consultas, agora) }
+        assertEquals(Site.INSTAGRAM, siteEmUso("com.instagram.android", navegadores, emptyMap(), agora))
+        assertEquals(Site.YOUTUBE, siteEmUso("com.google.android.youtube", navegadores, emptyMap(), agora))
         // No navegador, só com o site pedido ao DNS por ele há pouco; o mais recente vale
-        assertEquals(Site.YOUTUBE, uso("com.android.chrome", mapOf(Site.YOUTUBE to Consulta(agora - 5_000, chrome))))
+        assertEquals(Site.YOUTUBE, uso("com.android.chrome", mapOf(Site.YOUTUBE to agora - 5_000)))
         assertEquals(
             Site.INSTAGRAM,
-            uso("com.android.chrome", mapOf(Site.YOUTUBE to Consulta(agora - 9_000, chrome), Site.INSTAGRAM to Consulta(agora - 1_000, chrome))),
+            uso("com.android.chrome", mapOf(Site.YOUTUBE to agora - 9_000, Site.INSTAGRAM to agora - 1_000)),
         )
-        assertNull(uso("com.android.chrome", mapOf(Site.YOUTUBE to Consulta(agora - SITE_RECENTE_MS - 1, chrome))))
-        // Perguntado por outro app (o YouTube Music tocando) com o Chrome na frente: não; sem dono conhecido (o DNS do Android): sim
-        assertNull(uso("com.android.chrome", mapOf(Site.YOUTUBE to Consulta(agora - 1_000, 10_555))))
-        assertEquals(Site.YOUTUBE, uso("com.android.chrome", mapOf(Site.YOUTUBE to Consulta(agora - 1_000, -1))))
-        assertEquals(Site.YOUTUBE, uso("com.android.chrome", mapOf(Site.YOUTUBE to Consulta(agora - 1_000, 1051))))
+        assertNull(uso("com.android.chrome", mapOf(Site.YOUTUBE to agora - SITE_RECENTE_MS - 1)))
         // Outro app na frente, com o site pedido há pouco: não
-        assertNull(uso("com.whatsapp", mapOf(Site.INSTAGRAM to Consulta(agora, chrome))))
-        assertNull(uso(null, mapOf(Site.INSTAGRAM to Consulta(agora, chrome))))
+        assertNull(uso("com.whatsapp", mapOf(Site.INSTAGRAM to agora)))
+        assertNull(uso(null, mapOf(Site.INSTAGRAM to agora)))
     }
 
     @Test
     fun oSiteNoNavegadorContaEnquantoONavegadorFicaNaFrente() {
         val agora = 1_000_000L
-        val chrome = 10_150
         val nav = setOf("com.android.chrome")
-        val yt = mapOf(Site.YOUTUBE to Consulta(agora - 8 * 60_000, chrome)) // pediu o YouTube há 8 min, vídeo rodando
+        val yt = mapOf(Site.YOUTUBE to agora - 8 * 60_000) // pediu o YouTube há 8 min, vídeo rodando
         val desde = agora - 9 * 60_000 // o Chrome está na frente desde antes
-        assertEquals(Site.YOUTUBE, siteEmUso("com.android.chrome", chrome, nav, yt, agora, desde, null))
+        assertEquals(Site.YOUTUBE, siteEmUso("com.android.chrome", nav, yt, agora, desde, null))
         // Pedidos de apoio (anúncio, conta Google) não tiram do site
         assertTrue(deApoio("pagead2.googlesyndication.com"))
         assertTrue(deApoio("accounts.google.com"))
@@ -105,12 +99,9 @@ class RegrasTest {
         assertTrue(deApoio("s0.2mdn.net"))
         assertFalse(deApoio("nubank.com.br"))
         // Pediu outro site depois: saiu
-        val banco = Consulta(agora - 60_000, chrome)
-        assertNull(siteEmUso("com.android.chrome", chrome, nav, yt, agora, desde, banco))
-        // Outro app pedindo outro site não muda nada
-        assertEquals(Site.YOUTUBE, siteEmUso("com.android.chrome", chrome, nav, yt, agora, desde, Consulta(agora - 60_000, 10_999)))
+        assertNull(siteEmUso("com.android.chrome", nav, yt, agora, desde, agora - 60_000))
         // Saiu do navegador e voltou depois do pedido: só volta a contar quando o site for pedido de novo
-        assertNull(siteEmUso("com.android.chrome", chrome, nav, yt, agora, agora - 60_000, null))
+        assertNull(siteEmUso("com.android.chrome", nav, yt, agora, agora - 60_000, null))
     }
 
     @Test

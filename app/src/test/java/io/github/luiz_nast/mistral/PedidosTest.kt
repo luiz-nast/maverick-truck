@@ -13,7 +13,7 @@ class PedidosTest {
     /** O site em uso com o Chrome na frente desde [desde], como o escudo pergunta a cada tique. */
     private fun emUso(quando: Long = agora, desde: Long = 0L): Site? {
         val (dosSites, deOutro) = pedidos.de(chrome, quando)
-        return siteEmUso("com.android.chrome", chrome, setOf("com.android.chrome"), dosSites, quando, desde, deOutro)
+        return siteEmUso("com.android.chrome", setOf("com.android.chrome"), dosSites, quando, desde, deOutro)
     }
 
     @Test

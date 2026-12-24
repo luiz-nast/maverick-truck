@@ -121,17 +121,9 @@ fun decidir(antes: Rodada, emUso: Site?, etapa: Etapa?, agora: Long, passou: Lon
     return depois to ejetar
 }
 
-/** Os uids abaixo disto são do sistema (o do DNS do Android, por exemplo): quem pediu de verdade não dá pra saber. */
-const val PRIMEIRO_UID_DE_APP = 10_000
-
-/** A última pergunta de DNS de um site: [quando] (epoch) e o [uid] de quem perguntou (-1 se o Android não disse). */
-data class Consulta(val quando: Long, val uid: Int)
-
 /**
  * O site em uso agora, com a tela ligada: o app dele na frente ([naFrente], o pacote) ou um navegador na frente
- * ([navegadores], com o [uidNaFrente] dele) que pediu o site ao DNS há menos de [SITE_RECENTE_MS] ([ultimaConsulta]).
- * A pergunta de outro app (o YouTube Music tocando, um link no WhatsApp) não conta; a de quem o Android não diz quem
- * é ([PRIMEIRO_UID_DE_APP]), conta.
+ * ([navegadores]) que pediu o site ao DNS há menos de [SITE_RECENTE_MS] ([ultimaConsulta], epoch, de [Pedidos.de]).
  *
  * Depois disso o site continua em uso enquanto o mesmo navegador fica na frente sem parar (desde [naFrenteDesde]) e não
  * pede ao DNS nenhum outro site ([outraConsulta], o último pedido dele que não é do site nem de apoio, [deApoio]): um
@@ -140,22 +132,19 @@ data class Consulta(val quando: Long, val uid: Int)
  */
 fun siteEmUso(
     naFrente: String?,
-    uidNaFrente: Int?,
     navegadores: Set<String>,
-    ultimaConsulta: Map<Site, Consulta>,
+    ultimaConsulta: Map<Site, Long>,
     agora: Long,
     naFrenteDesde: Long = Long.MAX_VALUE,
-    outraConsulta: Consulta? = null,
+    outraConsulta: Long? = null,
 ): Site? {
     if (naFrente == null) return null
     Site.entries.firstOrNull { naFrente in it.pacotes }?.let { return it }
     if (naFrente !in navegadores) return null
-    val (site, c) = ultimaConsulta.entries
-        .filter { (_, c) -> c.quando <= agora && (c.uid == uidNaFrente || c.uid < PRIMEIRO_UID_DE_APP) }
-        .maxByOrNull { it.value.quando }?.toPair() ?: return null
-    if (agora - c.quando <= SITE_RECENTE_MS) return site
-    val continuouNaFrente = c.quando >= naFrenteDesde
-    val foiPraOutro = outraConsulta != null && outraConsulta.uid == uidNaFrente && outraConsulta.quando > c.quando
+    val (site, quando) = ultimaConsulta.maxByOrNull { it.value } ?: return null
+    if (agora - quando <= SITE_RECENTE_MS) return site
+    val continuouNaFrente = quando >= naFrenteDesde
+    val foiPraOutro = outraConsulta != null && outraConsulta > quando
     return site.takeIf { continuouNaFrente && !foiPraOutro }
 }
 

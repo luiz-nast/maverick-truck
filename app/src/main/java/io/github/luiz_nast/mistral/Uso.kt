@@ -48,11 +48,11 @@ class Uso(private val ctx: Context) {
                 AppOpsManager.MODE_ALLOWED
         }
 
-        /** Os apps que abrem um link qualquer da internet: os navegadores. */
-        fun navegadores(ctx: Context): Set<String> {
+        /** Os apps que abrem um link qualquer da internet, os navegadores, e o uid de cada um. */
+        fun navegadores(ctx: Context): Map<String, Int> {
             val link = Intent(Intent.ACTION_VIEW, "https://www.example.com".toUri()).addCategory(Intent.CATEGORY_BROWSABLE)
             return ctx.packageManager.queryIntentActivities(link, PackageManager.MATCH_ALL)
-                .map { it.activityInfo.packageName }.toSet() - ctx.packageName
+                .associate { it.activityInfo.packageName to it.activityInfo.applicationInfo.uid } - ctx.packageName
         }
     }
 }

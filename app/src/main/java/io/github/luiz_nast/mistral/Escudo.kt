@@ -117,10 +117,9 @@ class Escudo : VpnService() {
     // Quando a pessoa pede pra usar o navegador pra outra coisa, o site regrado só volta a contar se for pedido de novo
     private val cobertura by lazy { Cobertura(this) { pedidos.esquecer() } }
     private val medidor by lazy { Medidor(this) }
-    private var navegadores = emptySet<String>()
+    private var navegadores = emptyMap<String, Int>() // com o uid de cada um
     private var ultimoNaFrente: String? = null
     private var naFrenteDesde = 0L // desde quando [ultimoNaFrente] está na frente sem parar
-    private val uids = HashMap<String, Int?>() // o uid de cada navegador que já esteve na frente
     private var ultimoTique = 0L
     private var gravadoEm = 0L
     private var usoPorGravar = false // um campo: o uso dos últimos segundos é gravado mesmo depois de sair do site
@@ -168,7 +167,6 @@ class Escudo : VpnService() {
             } else {
                 ultimoTique = 0L
                 navegadores = Uso.navegadores(this@Escudo)
-                uids.clear()
                 handler.post(tique)
             }
         }
@@ -241,16 +239,14 @@ class Escudo : VpnService() {
         ultimoTique = agora
         if (uso == null && Uso.liberado(this)) uso = Uso(this)
         val naFrente = if (telaLigada()) uso?.naFrente() else null
-        val uidNaFrente = naFrente?.takeIf { it in navegadores }
-            ?.let { p -> uids.getOrPut(p) { runCatching { packageManager.getPackageUid(p, 0) }.getOrNull() } }
         if (naFrente != ultimoNaFrente) {
             ultimoNaFrente = naFrente
             naFrenteDesde = agora
         }
         // O relógio lido de novo: um pedido que chegou durante este tique não pode parecer do futuro
         val lidoEm = System.currentTimeMillis()
-        val (dosSites, deOutro) = pedidos.de(uidNaFrente, lidoEm)
-        val emUso = siteEmUso(naFrente, uidNaFrente, navegadores, dosSites, lidoEm, naFrenteDesde, deOutro)
+        val (dosSites, deOutro) = pedidos.de(navegadores[naFrente], lidoEm)
+        val emUso = siteEmUso(naFrente, navegadores.keys, dosSites, lidoEm, naFrenteDesde, deOutro)
         val etapa = etapaDaManha(agora)
         // Uma rodada só: o tempo do Instagram e do YouTube soma junto, e o bloqueio vale pros dois ([Estado.rodada])
         val antes = Estado.rodada.value
