@@ -1,16 +1,14 @@
 // A plaquinha flutuante do tempo, igual à do Maverick do computador: enquanto o Instagram ou o YouTube está na frente
-// (e ainda não bloqueou), um selo pequeno mostra quanto dos 7 min já foi e quanto falta, mudando de verde pra vermelho
-// conforme enche. Dá pra arrastar pra qualquer canto (o dono, 10-31), e ele lembra onde ficou. Usa a mesma permissão da
-// tela de bloqueio ("Aparecer sobre outros apps"), não é acessibilidade. Só sobre o Instagram e o YouTube (o escudo só
-// manda mostrar quando um deles está na frente): nunca sobre banco ou outro app.
+// (e ainda não bloqueou), um selo pequeno mostra quanto dos 7 min já foi e quanto falta, com a borda indo do cinza à
+// ferrugem conforme enche. Dá pra arrastar pra qualquer canto (o dono, 10-31), e ele lembra onde ficou. Usa a mesma
+// permissão da tela de bloqueio ("Aparecer sobre outros apps"), não é acessibilidade. Só sobre o Instagram e o YouTube
+// (o escudo só manda mostrar quando um deles está na frente): nunca sobre banco ou outro app.
 package io.github.luiz_nast.mistral
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.drawable.GradientDrawable
-import android.os.Build
 import android.provider.Settings
 import android.util.TypedValue
 import android.view.Gravity
@@ -18,6 +16,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import android.widget.TextView
+import androidx.compose.ui.graphics.toArgb
 import kotlin.math.abs
 
 class Medidor(private val ctx: Context) {
@@ -28,18 +27,17 @@ class Medidor(private val ctx: Context) {
 
     /** Mostra (ou atualiza) o selo pro [site] na frente: [usadoMs] de [totalMs]. Sem a permissão, não faz nada. */
     fun mostrar(site: Site, usadoMs: Long, totalMs: Long) {
-        if (Build.VERSION.SDK_INT < 23 || !Settings.canDrawOverlays(ctx)) return
+        if (!Settings.canDrawOverlays(ctx)) return
         if (selo == null) criar()
         val fracao = if (totalMs > 0) usadoMs.toFloat() / totalMs else 0f
         val cor = when {
-            fracao < 0.6f -> Color.parseColor("#FF949AA0") // cinza (a paleta: sem verde)
-            fracao < 0.85f -> Color.parseColor("#FFC4472E") // ferrugem
-            else -> Color.parseColor("#FFE0654A") // ferrugem forte
+            fracao < 0.6f -> Corpo
+            fracao < 0.85f -> DestaqueClaro
+            else -> Vermelho
         }
         selo?.apply {
             text = "${site.nome}  ${mmss(usadoMs)} / ${mmss(totalMs)}"
-            (background as? GradientDrawable)?.setStroke(dp(1.5f), cor)
-            setTextColor(cor)
+            (background as? GradientDrawable)?.setStroke(dp(1.5f), cor.toArgb())
         }
     }
 
@@ -55,20 +53,17 @@ class Medidor(private val ctx: Context) {
     private fun criar() {
         val t = TextView(ctx).apply {
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            setTextColor(Texto.toArgb()) // só a borda muda de cor: a ferrugem no texto não dá contraste
             setPadding(dp(14f), dp(7f), dp(14f), dp(7f))
             background = GradientDrawable().apply {
                 cornerRadius = dp(20f).toFloat()
-                setColor(Color.parseColor("#E60B0E12")) // fundo escuro quase opaco
+                setColor(Fundo.copy(alpha = 0.9f).toArgb()) // fundo escuro quase opaco
             }
         }
         val lp = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
-            if (Build.VERSION.SDK_INT >= 26) {
-                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-            } else {
-                @Suppress("DEPRECATION") WindowManager.LayoutParams.TYPE_PHONE
-            },
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             // Pega toque só nele mesmo (pra arrastar); não rouba o foco do teclado. O resto da tela segue livre
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT,
@@ -89,21 +84,23 @@ class Medidor(private val ctx: Context) {
         var baseY = 0
         var toqueX = 0f
         var toqueY = 0f
-        return View.OnTouchListener { _, e ->
+        return View.OnTouchListener { v, e ->
             val lp = params ?: return@OnTouchListener false
+            val m = ctx.resources.displayMetrics
+            val maxX = (m.widthPixels - v.width).coerceAtLeast(0)
+            val maxY = (m.heightPixels - v.height).coerceAtLeast(0)
             when (e.action) {
                 MotionEvent.ACTION_DOWN -> {
-                    baseX = lp.x
-                    baseY = lp.y
+                    // Girada a tela, a posição guardada pode cair fora dela: o arrasto parte de onde o selo aparece
+                    baseX = lp.x.coerceIn(0, maxX)
+                    baseY = lp.y.coerceIn(0, maxY)
                     toqueX = e.rawX
                     toqueY = e.rawY
                     true
                 }
                 MotionEvent.ACTION_MOVE -> {
-                    val m = ctx.resources.displayMetrics
-                    val v = selo ?: return@OnTouchListener false
-                    lp.x = (baseX + (e.rawX - toqueX).toInt()).coerceIn(0, (m.widthPixels - v.width).coerceAtLeast(0))
-                    lp.y = (baseY + (e.rawY - toqueY).toInt()).coerceIn(0, (m.heightPixels - v.height).coerceAtLeast(0))
+                    lp.x = (baseX + (e.rawX - toqueX).toInt()).coerceIn(0, maxX)
+                    lp.y = (baseY + (e.rawY - toqueY).toInt()).coerceIn(0, maxY)
                     runCatching { janelas.updateViewLayout(v, lp) }
                     true
                 }
