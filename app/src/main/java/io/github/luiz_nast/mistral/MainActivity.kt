@@ -95,7 +95,10 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             MaterialTheme(
-                colorScheme = darkColorScheme(primary = DestaqueClaro, background = Fundo, surface = Cartao),
+                colorScheme = darkColorScheme(
+                    primary = DestaqueClaro, background = Fundo, surface = Cartao,
+                    surfaceContainerHigh = Cartao, onSurface = Texto, onSurfaceVariant = Corpo, // os diálogos
+                ),
                 typography = Tipo, shapes = Formas,
             ) {
                 Tela(
@@ -106,10 +109,15 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** Gravado como ligado, mas o escudo não está de pé (o app foi morto sem o Android religar): volta sozinho. */
+    /**
+     * Gravado como ligado, mas o escudo não está de pé (o app foi morto sem o Android religar): volta sozinho ou, sem a
+     * permissão da VPN, fica desligado e o botão reaparece. Só pergunta com o escudo ligado: o prepare() de um app já
+     * permitido derruba a VPN de outro app.
+     */
     override fun onResume() {
         super.onResume()
-        if (Estado.ligado.value && !Escudo.rodando && VpnService.prepare(this) == null) Escudo.ligar(this)
+        if (!Estado.ligado.value || Escudo.rodando) return
+        if (VpnService.prepare(this) == null) Escudo.ligar(this) else Estado.ligar(false)
     }
 
     /** A permissão da VPN (o Android pergunta uma vez) e o escudo ligado. */
@@ -119,8 +127,8 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-/** Uma permissão da lista: [ok] ou o botão que leva até ela. */
-private class Permissao(val nome: String, val pra: String, val ok: Boolean, val abrir: () -> Unit)
+/** Uma permissão da lista: [ok] ou o botão que leva até ela. Sem uma [essencial], nada é bloqueado. */
+private class Permissao(val nome: String, val pra: String, val ok: Boolean, val essencial: Boolean = false, val abrir: () -> Unit)
 
 private fun notificacoesOk(ctx: Context) = Build.VERSION.SDK_INT < 33 ||
     ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
@@ -154,21 +162,21 @@ private fun Tela(onLigar: () -> Unit, onNotificacoes: () -> Unit) {
         dono.lifecycle.addObserver(olhar)
         onDispose { dono.lifecycle.removeObserver(olhar) }
     }
-    val permissoes = remember(voltas, ligado) {
+    val permissoes = remember(voltas) {
         listOf(
-            Permissao("Usage access", "To know when Instagram or YouTube is open.", Uso.liberado(ctx)) {
+            Permissao("Usage access", "To know when Instagram or YouTube is open.", Uso.liberado(ctx), essencial = true) {
                 ctx.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
             },
-            Permissao("Notifications", "For the \"blocked\" notice.", notificacoesOk(ctx), onNotificacoes),
+            Permissao("Notifications", "For the \"blocked\" notice.", notificacoesOk(ctx), abrir = onNotificacoes),
             Permissao("Unrestricted battery", "So Android does not put the shield to sleep.", bateriaOk(ctx)) {
                 ctx.startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, "package:${ctx.packageName}".toUri()))
             },
-            Permissao("Local VPN", "Asked when you turn it on. Nothing leaves the phone.", VpnService.prepare(ctx) == null, onLigar),
-            Permissao("Cover blocked apps", "To put a block screen over Instagram and YouTube.", Settings.canDrawOverlays(ctx)) {
+            Permissao("Cover blocked apps", "To put a block screen over Instagram and YouTube.", Settings.canDrawOverlays(ctx), essencial = true) {
                 ctx.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, "package:${ctx.packageName}".toUri()))
             },
         )
     }
+    val falta = permissoes.filter { it.essencial && !it.ok }.joinToString(" and ") { it.nome }
     val particular = remember(voltas) { dnsParticular(ctx) }
 
     Column(
@@ -183,12 +191,13 @@ private fun Tela(onLigar: () -> Unit, onNotificacoes: () -> Unit) {
         CartaoDoCadeado(rodada, agora, ligado, manha)
         Spacer(Modifier.height(20.dp))
         if (!ligado) {
-            val pronto = permissoes.first().ok
             Button(
-                onClick = onLigar, enabled = pronto, modifier = Modifier.fillMaxWidth().height(Medida.botao),
+                onClick = onLigar, enabled = falta.isEmpty(), modifier = Modifier.fillMaxWidth().height(Medida.botao),
                 colors = ButtonDefaults.buttonColors(containerColor = Destaque, contentColor = Texto),
             ) { Text("TURN ON", fontSize = 18.sp, fontWeight = FontWeight.Black) }
-            if (!pronto) Text("Allow usage access first.", color = Corpo, fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp))
+            if (falta.isNotEmpty()) Text("Allow $falta first.", color = Corpo, fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp))
+        } else if (falta.isNotEmpty()) {
+            Aviso("Not protecting: allow $falta below.")
         }
         if (particular != null) {
             Spacer(Modifier.height(12.dp))
@@ -368,21 +377,28 @@ private fun Miniatura(f: File, modifier: Modifier) {
     }
 }
 
-@Composable
-private fun CartaoDoCadeado(rodada: Rodada, agora: Long, ligado: Boolean, manha: Etapa?) {
-    val bloqueada = rodada.bloqueada(agora)
-    val (cor, fracao, centro, linha) = when {
-        !ligado -> Quatro(Apagado, 0f, "off", "Shield off")
-        bloqueada -> Quatro(
-            Vermelho, rodada.restanteMs(agora).toFloat() / BLOQUEIO_MS, mmss(rodada.restanteMs(agora)),
-            "Blocked · free again in ${mmss(rodada.restanteMs(agora))}",
-        )
+/** O que o cartão mostra: a cor, a fração do anel, o texto do meio dele e a linha de baixo do nome. */
+internal data class Quatro(val cor: Color, val fracao: Float, val centro: String, val linha: String)
+
+internal fun cadeado(rodada: Rodada, agora: Long, ligado: Boolean, manha: Etapa?): Quatro {
+    if (!ligado) return Quatro(Apagado, 0f, "off", "Shield off")
+    val restante = rodada.restanteMs(agora)
+    val daRodada = if (rodada.bloqueada(agora)) {
+        Quatro(Vermelho, restante.toFloat() / BLOQUEIO_MS, mmss(restante), "Blocked · free again in ${mmss(restante)}")
+    } else {
         // No meio do anel, o tempo USADO, igual à plaquinha por cima do Instagram (o dono, 10-31: 2:30 lá e 4:28 aqui confundia)
-        else -> Quatro(
+        Quatro(
             if (rodada.usadoMs == 0L) Corpo else DestaqueClaro, rodada.usadoMs.toFloat() / LIVRE_MS, mmss(rodada.usadoMs),
-            "Free · ${mmss(rodada.usadoMs)} of ${mmss(LIVRE_MS)} used · ${mmss(rodada.restanteMs(agora))} left",
+            "Free · ${mmss(rodada.usadoMs)} of ${mmss(LIVRE_MS)} used · ${mmss(restante)} left",
         )
     }
+    // De manhã quem manda nos sites é o Tourbillon: "Free" ou "Blocked" da rodada mentiria
+    return if (manha == null) daRodada else daRodada.copy(cor = Apagado, linha = manha.texto)
+}
+
+@Composable
+private fun CartaoDoCadeado(rodada: Rodada, agora: Long, ligado: Boolean, manha: Etapa?) {
+    val (cor, fracao, centro, linha) = cadeado(rodada, agora, ligado, manha)
     Row(
         Modifier.fillMaxWidth().background(Cartao, MaterialTheme.shapes.medium).padding(Medida.dentroCartao),
         verticalAlignment = Alignment.CenterVertically,
@@ -398,13 +414,12 @@ private fun CartaoDoCadeado(rodada: Rodada, agora: Long, ligado: Boolean, manha:
             Text("One leash for both", color = Corpo, fontSize = 14.sp)
             // Na manhã do Tourbillon, só se vê: não há o que pausar nem regra pra mudar aqui (o dono, 11-08)
             if (ligado && manha != null) {
-                Text("Tourbillon morning routine: ${manha.texto}. Locked until it ends.", color = DestaqueClaro, fontSize = 14.sp)
+                val ciclo = if (rodada.bloqueada(agora)) "The block keeps running." else "The ${LIVRE_MS / 60_000} minutes are paused."
+                Text("Tourbillon morning routine. $ciclo", color = DestaqueClaro, fontSize = 14.sp)
             }
         }
     }
 }
-
-private data class Quatro(val cor: Color, val fracao: Float, val centro: String, val linha: String)
 
 @Composable
 private fun Anel(fracao: Float, cor: Color, modifier: Modifier) {
