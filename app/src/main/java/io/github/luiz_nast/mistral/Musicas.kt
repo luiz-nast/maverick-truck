@@ -14,8 +14,7 @@ import kotlin.math.roundToInt
 import kotlin.random.Random
 
 object Musicas {
-    private const val AUTORIDADE = "com.implacavel.alarme.sons"
-    private val base: Uri = Uri.parse("content://$AUTORIDADE")
+    private val base: Uri = Uri.parse("content://com.implacavel.alarme.sons")
 
     /** Os nomes da biblioteca; null se o Tourbillon não está instalado (ou não deixou). Chama o outro app: fora da linha principal. */
     fun listar(ctx: Context): List<String>? = runCatching {
@@ -39,9 +38,7 @@ object Musicas {
         val pfd = ctx.contentResolver.openFileDescriptor(destino, "w")!!
         try {
             ctx.contentResolver.openInputStream(origem)!!.use { entrada ->
-                val saida = FileOutputStream(pfd.fileDescriptor)
-                entrada.copyTo(saida)
-                saida.flush()
+                entrada.copyTo(FileOutputStream(pfd.fileDescriptor))
             }
             pfd.close()
         } catch (e: Throwable) {
