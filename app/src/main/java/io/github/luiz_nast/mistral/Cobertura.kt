@@ -71,18 +71,16 @@ class Cobertura(private val ctx: Context, private val aoUsarNavegador: () -> Uni
     private val trocar = object : Runnable {
         override fun run() {
             val f = foto ?: return
-            if (fotos.size > 1) {
-                indice = (indice + 1) % fotos.size
-                val proxima = fotos[indice]
-                thread(name = "foto") {
-                    val imagem = abrirFoto(proxima)
-                    handler.post {
-                        if (foto !== f) return@post // a tela sumiu enquanto a foto abria
-                        f.animate().alpha(0f).setDuration(FADE_MS).withEndAction {
-                            f.setImageDrawable(imagem)
-                            f.animate().alpha(1f).setDuration(FADE_MS).start()
-                        }.start()
-                    }
+            indice = (indice + 1) % fotos.size
+            val proxima = fotos[indice]
+            thread(name = "foto") {
+                val imagem = abrirFoto(proxima)
+                handler.post {
+                    if (foto !== f) return@post // a tela sumiu enquanto a foto abria
+                    f.animate().alpha(0f).setDuration(FADE_MS).withEndAction {
+                        f.setImageDrawable(imagem)
+                        f.animate().alpha(1f).setDuration(FADE_MS).start()
+                    }.start()
                 }
             }
             handler.postDelayed(this, TROCA_MS)
