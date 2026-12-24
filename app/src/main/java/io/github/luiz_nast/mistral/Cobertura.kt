@@ -13,10 +13,13 @@ package io.github.luiz_nast.mistral
 
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.PixelFormat
+import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
@@ -132,9 +135,6 @@ class Cobertura(private val ctx: Context, private val aoUsarNavegador: () -> Uni
         runCatching { janelas.removeView(v) }
     }
 
-    /** O escudo acabou: tira a tela (e com ela a música). */
-    fun liberar() = esconder()
-
     /** A imagem de um carro (Int) ou de uma foto da galeria (File); null se a foto foi apagada. */
     private fun abrirFoto(qual: Any): Drawable? = runCatching {
         if (qual is Int) ctx.getDrawable(qual) else Drawable.createFromPath((qual as File).path)
@@ -173,37 +173,15 @@ class Cobertura(private val ctx: Context, private val aoUsarNavegador: () -> Uni
             setPadding(0, dp(16), 0, dp(32))
             setShadowLayer(8f, 0f, 2f, Color.BLACK)
         }
-        val botao = Button(ctx).apply {
-            text = "Leave"
-            setTextColor(Texto.toArgb())
-            background = GradientDrawable().apply {
-                cornerRadius = dp(24).toFloat()
-                setColor(Destaque.toArgb())
-            }
-            setPadding(dp(48), dp(14), dp(48), dp(14))
-            setOnClickListener { paraOInicio() }
-        }
         // Só no navegador: usar o navegador pra outra coisa (o dono, 10-31: sem isto, depois do limite era difícil usar o Chrome)
-        botaoNavegador = Button(ctx).apply {
-            text = "Use the browser for something else"
-            isAllCaps = false
-            setTextColor(Texto.toArgb())
-            background = GradientDrawable().apply {
-                cornerRadius = dp(24).toFloat()
-                setColor(Color.TRANSPARENT)
-                setStroke(dp(1), Apagado.copy(alpha = 0.6f).toArgb())
-            }
-            setPadding(dp(32), dp(10), dp(32), dp(10))
-            visibility = View.GONE
-            setOnClickListener { usarONavegador() }
-        }
+        botaoNavegador = botao("Use the browser for something else", cheio = false) { usarONavegador() }.apply { visibility = View.GONE }
         val meio = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setPadding(dp(32), dp(32), dp(32), dp(32))
             addView(titulo)
             addView(linha)
-            addView(botao)
+            addView(botao("Leave", cheio = true) { paraOInicio() })
             addView(botaoNavegador, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(16) })
         }
         raiz.addView(meio, FrameLayout.LayoutParams(-1, -1, Gravity.CENTER))
@@ -227,6 +205,25 @@ class Cobertura(private val ctx: Context, private val aoUsarNavegador: () -> Uni
         runCatching { janelas.addView(raiz, params) }
             .onSuccess { vista = raiz }
             .onFailure { Log.w(TAG, "Tela de bloqueio: o Android não deixou mostrar", it) }
+    }
+
+    private fun botao(texto: String, cheio: Boolean, aoTocar: () -> Unit) = Button(ctx).apply {
+        fun forma(cor: Int) = GradientDrawable().apply {
+            cornerRadius = dp(24).toFloat()
+            setColor(cor)
+        }
+        text = texto
+        isAllCaps = false
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+        typeface = Typeface.DEFAULT_BOLD
+        setTextColor(Texto.toArgb())
+        minHeight = dp(56)
+        val fundo = forma(if (cheio) Destaque.toArgb() else Color.TRANSPARENT)
+        if (!cheio) fundo.setStroke(dp(1), Apagado.copy(alpha = 0.6f).toArgb())
+        // A máscara é opaca: com a forma transparente, o toque não apareceria
+        background = RippleDrawable(ColorStateList.valueOf(Texto.copy(alpha = 0.25f).toArgb()), fundo, forma(Color.WHITE))
+        setPadding(dp(32), dp(12), dp(32), dp(12))
+        setOnClickListener { aoTocar() }
     }
 
     /**
