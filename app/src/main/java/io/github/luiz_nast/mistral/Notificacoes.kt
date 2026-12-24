@@ -82,6 +82,9 @@ object Notificacoes {
         notificar(ctx, ID_RELIGAR, aviso)
     }
 
+    /** O escudo está de pé de novo: o "Mistral is off" sai. */
+    fun tirarReligar(ctx: Context) = ctx.getSystemService(NotificationManager::class.java).cancel(ID_RELIGAR)
+
     /** Sem a permissão de notificações, nada (o escudo funciona igual, só sem os avisos). */
     private fun notificar(ctx: Context, id: Int, n: Notification) {
         val nm = ctx.getSystemService(NotificationManager::class.java)

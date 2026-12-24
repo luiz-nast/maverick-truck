@@ -46,7 +46,6 @@ import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.InetAddress
 import java.net.InetSocketAddress
-import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import kotlin.concurrent.thread
 
@@ -63,7 +62,7 @@ class Escudo : VpnService() {
         private const val DNS = "10.215.173.2"
 
         /** Apps que o escudo nunca toca: os bancos (o Nubank estranha qualquer coisa no meio) e o despertador. */
-        private val FORA = listOf(
+        internal val FORA = listOf(
             "com.nu.production", "com.implacavel.alarme", "br.com.intermedium", "com.itau", "br.com.bb.android",
             "com.bradesco", "com.santander.app", "br.com.gabba.Caixa", "com.mercadopago.wallet", "com.picpay",
         )
@@ -73,6 +72,7 @@ class Escudo : VpnService() {
 
         private const val TIQUE_MS = 1_000L
         private const val GRAVAR_MS = 5_000L
+        private const val GRAVAR_PARADO_MS = 60_000L // sem uso novo por gravar, só a última tela andou
         private const val NOTIFICAR_MS = 5_000L
         private const val ESPERA_DNS_MS = 2_000
         private const val RELER_SERVIDORES_MS = 30_000L
@@ -111,20 +111,17 @@ class Escudo : VpnService() {
 
     private var ligado = false
     private var uso: Uso? = null
-    // Quando a pessoa pede pra usar o navegador pra outra coisa, o site regrado deixa de contar como "continua na frente"
-    private val cobertura by lazy { Cobertura(this) { naFrenteDesde = System.currentTimeMillis() } }
+    private val pedidos = Pedidos()
+    // Quando a pessoa pede pra usar o navegador pra outra coisa, o site regrado só volta a contar se for pedido de novo
+    private val cobertura by lazy { Cobertura(this) { pedidos.esquecer() } }
     private val medidor by lazy { Medidor(this) }
     private var navegadores = emptySet<String>()
-    private var uidsDosApps = emptySet<Int>() // os apps do Instagram e do YouTube: o DNS deles em segundo plano não é uso
-    private val ultimaConsulta = ConcurrentHashMap<Site, Consulta>()
-    @Volatile
-    private var outraConsulta: Consulta? = null // o último pedido de outro site (nem regrado nem de apoio), de um app conhecido
     private var ultimoNaFrente: String? = null
-    @Volatile
     private var naFrenteDesde = 0L // desde quando [ultimoNaFrente] está na frente sem parar
-    private val uids = HashMap<String, Int?>() // o uid de cada pacote que já esteve na frente
+    private val uids = HashMap<String, Int?>() // o uid de cada navegador que já esteve na frente
     private var ultimoTique = 0L
     private var gravadoEm = 0L
+    private var usoPorGravar = false // um campo: o uso dos últimos segundos é gravado mesmo depois de sair do site
     private var notificadoEm = 0L
     private var ultimoTexto = ""
     private var avisadoNaFrente: String? = null
@@ -217,8 +214,8 @@ class Escudo : VpnService() {
             ligado = true
             rodando = true
             Estado.ligar(true)
+            Notificacoes.tirarReligar(this) // antes do túnel: se ele falhar agora, o aviso novo fica
             navegadores = Uso.navegadores(this)
-            uidsDosApps = Uso.uids(this, Site.entries.flatMap { it.pacotes }.toSet())
             ContextCompat.registerReceiver(
                 this, tela,
                 IntentFilter().apply {
@@ -247,24 +244,34 @@ class Escudo : VpnService() {
         ultimoTique = agora
         if (uso == null && Uso.liberado(this)) uso = Uso(this)
         val naFrente = if (telaLigada()) uso?.naFrente() else null
-        val uidNaFrente = naFrente?.let { p -> uids.getOrPut(p) { runCatching { packageManager.getPackageUid(p, 0) }.getOrNull() } }
+        val uidNaFrente = naFrente?.takeIf { it in navegadores }
+            ?.let { p -> uids.getOrPut(p) { runCatching { packageManager.getPackageUid(p, 0) }.getOrNull() } }
         if (naFrente != ultimoNaFrente) {
             ultimoNaFrente = naFrente
             naFrenteDesde = agora
         }
-        val emUso = siteEmUso(naFrente, uidNaFrente, navegadores, ultimaConsulta, agora, naFrenteDesde, outraConsulta)
+        // O relógio lido de novo: um pedido que chegou durante este tique não pode parecer do futuro
+        val lidoEm = System.currentTimeMillis()
+        val (dosSites, deOutro) = pedidos.de(uidNaFrente, lidoEm)
+        val emUso = siteEmUso(naFrente, uidNaFrente, navegadores, dosSites, lidoEm, naFrenteDesde, deOutro)
         val etapa = etapaDaManha(agora)
         // Uma rodada só: o tempo do Instagram e do YouTube soma junto, e o bloqueio vale pros dois ([Estado.rodada])
         val antes = Estado.rodada.value
         val (depois, ejetar) = decidir(antes, emUso, etapa, agora, passou)
         // O uso de tela que o Chiron lê: só o site visível conta (a tela de bloqueio por cima não é uso), e só com o celular desbloqueado
         if (telaLigada() && !getSystemService(KeyguardManager::class.java).isKeyguardLocked) Estado.anotarTela(agora, naFrente)
-        siteVisivel(emUso, ejetar)?.let { Estado.somarUso(it, passou, agora) }
+        siteVisivel(emUso, ejetar)?.let {
+            Estado.somarUso(it, passou, agora)
+            usoPorGravar = true
+        }
         val comecou = !antes.bloqueada(agora) && depois.bloqueada(agora)
         val virou = comecou || (antes.bloqueadoAte != 0L && depois.bloqueadoAte == 0L)
-        val gravar = virou || agora - gravadoEm >= GRAVAR_MS
+        val gravar = virou || agora - gravadoEm >= if (usoPorGravar) GRAVAR_MS else GRAVAR_PARADO_MS
         Estado.atualizar(depois, gravar)
-        if (gravar) gravadoEm = agora
+        if (gravar) {
+            gravadoEm = agora
+            usoPorGravar = false
+        }
         if (comecou) Log.i(TAG, "Escudo: 7 min usados (Instagram + YouTube), os dois bloqueados por ${BLOQUEIO_MS / 60_000} min")
         // Bloqueado (ou trancado pela manhã) e um dos dois na frente (o app, ou um navegador no site): a tela de bloqueio aparece por cima dele
         if (ejetar != null) {
@@ -366,8 +373,9 @@ class Escudo : VpnService() {
                     break
                 }
                 if (n <= 0) continue
-                val pergunta = lerPerguntaDns(pacote, n) ?: continue
-                responder(pergunta, SystemClock.elapsedRealtime())
+                // Um erro solto aqui mataria o processo, e o DNS do celular junto: o pacote ruim é pulado
+                runCatching { lerPerguntaDns(pacote, n)?.let { responder(it, SystemClock.elapsedRealtime()) } }
+                    .onFailure { Log.w(TAG, "Escudo: um pacote do túnel foi pulado", it) }
             }
             if (tunel === fd) handler.post { leituraCaiu(fd) }
         }
@@ -395,34 +403,19 @@ class Escudo : VpnService() {
      * um site regrado ([TTL_REGRADO_S]), pra o navegador perguntar de novo e o escudo saber que ele continua lá.
      */
     private fun responder(p: PerguntaDns, lidaEm: Long) {
-        val (nome, _) = nomeDaPergunta(p.dns) ?: return
-        val agora = System.currentTimeMillis()
-        val site = siteDoDominio(nome)
-        if (site != null) {
-            anotar(site, p, agora)
-        } else if (!deApoio(nome)) {
-            // Outro site: se foi o navegador da frente que pediu, ele saiu do YouTube/Instagram
-            val uid = dono(p)
-            if (uid >= PRIMEIRO_UID_DE_APP) outraConsulta = Consulta(agora, uid)
-        }
-        runCatching {
-            consultas.execute {
+        val nome = nomeDaPergunta(p.dns) // null: não dá pra saber de que site é, mas a pergunta segue igual
+        val site = nome?.let { siteDoDominio(it) }
+        // Outro site também é anotado: se foi o navegador da frente que pediu, ele saiu do YouTube/Instagram
+        if (nome != null && (site != null || !deApoio(nome))) pedidos.anotar(dono(p), site, System.currentTimeMillis())
+        consultas.execute {
+            runCatching {
                 // Esperou demais na fila (a rede trocou e o DNS demorou): o Android já perguntou de novo
                 if (SystemClock.elapsedRealtime() - lidaEm > PERGUNTA_VELHA_MS) return@execute
                 val resposta = perguntarLaFora(p.dns) ?: return@execute
                 val final = if (site != null) encurtarTtl(resposta, TTL_REGRADO_S) else resposta
                 escrever(pacoteUdp(p.destino, p.origem, p.portaDestino, p.portaOrigem, final))
-            }
+            }.onFailure { Log.w(TAG, "Escudo: uma pergunta de DNS ficou sem resposta", it) }
         }
-    }
-
-    /**
-     * O site foi pedido ao DNS agora, por quem ([Consulta.uid]): com esse navegador na frente, conta como o site aberto
-     * nele ([siteEmUso]). O pedido de outro app (o próprio Instagram em segundo plano, o YouTube Music) não conta.
-     */
-    private fun anotar(site: Site, p: PerguntaDns, agora: Long) {
-        val uid = dono(p)
-        if (uid !in uidsDosApps) ultimaConsulta[site] = Consulta(agora, uid)
     }
 
     /** O uid do app que fez a pergunta [p] (INVALID_UID se o Android não diz). */
@@ -436,7 +429,7 @@ class Escudo : VpnService() {
 
     /**
      * A pergunta pro DNS de verdade da rede (por fora do túnel); null se nenhum respondeu a tempo. O que respondeu vai
-     * pra frente da lista; um que não respondeu faz a lista ser relida na próxima (a rede pode ter mudado).
+     * pra frente da lista; se nenhum da rede respondeu, ela é relida na próxima (a rede pode ter mudado).
      */
     private fun perguntarLaFora(dns: ByteArray): ByteArray? {
         for (servidor in servidoresDeVerdade()) {
@@ -454,11 +447,14 @@ class Escudo : VpnService() {
             // A mesma identificação da pergunta: a resposta é dela
             if (resposta != null && resposta.size >= 12 && resposta[0] == dns[0] && resposta[1] == dns[1]) {
                 val lista = servidores
-                if (lista.firstOrNull() != servidor && servidor in lista) servidores = listOf(servidor) + (lista - servidor)
+                if (lista.firstOrNull() != servidor && servidor in lista) {
+                    // O de reserva não passa na frente: ele não conhece os nomes que só a rede local tem
+                    if (servidor.hostAddress in RESERVA) servidoresEm = 0L else servidores = listOf(servidor) + (lista - servidor)
+                }
                 return resposta
             }
-            servidoresEm = 0L
         }
+        servidoresEm = 0L
         return null
     }
 
@@ -533,7 +529,7 @@ class Escudo : VpnService() {
         }
         ligado = false
         rodando = false
-        cobertura.liberar()
+        cobertura.esconder()
         medidor.esconder()
         tunel?.let { runCatching { it.close() } }
         tunel = null

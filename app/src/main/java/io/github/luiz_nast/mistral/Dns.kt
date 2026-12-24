@@ -1,5 +1,5 @@
 // O que o escudo faz com os pacotes do túnel, puro (sem Android), com testes em DnsTest: ler a pergunta de DNS de um
-// pacote IPv4/UDP, responder "não existe" (NXDOMAIN), ler os endereços de uma resposta e montar o pacote de volta.
+// pacote IPv4/UDP e o nome dela, encurtar a validade de uma resposta e montar o pacote de volta.
 package io.github.luiz_nast.mistral
 
 
@@ -15,7 +15,7 @@ private fun escrever16(b: ByteArray, i: Int, valor: Int) {
 
 /**
  * A pergunta de DNS em [pacote] (os [tamanho] primeiros bytes): IPv4, UDP, pra porta 53, inteiro (sem fragmento) e com
- * pelo menos o cabeçalho do DNS. Null pra qualquer outra coisa (o escudo descarta: são as conexões cortadas no bloqueio).
+ * pelo menos o cabeçalho do DNS. Null pra qualquer outra coisa (o escudo descarta).
  */
 fun lerPerguntaDns(pacote: ByteArray, tamanho: Int): PerguntaDns? {
     if (tamanho < 28 || (pacote[0].toInt() ushr 4) and 0xF != 4) return null
@@ -36,8 +36,8 @@ fun lerPerguntaDns(pacote: ByteArray, tamanho: Int): PerguntaDns? {
     )
 }
 
-/** O nome da primeira pergunta de [dns] (minúsculo) e onde ela acaba (depois do tipo e da classe). Null se não der pra ler. */
-fun nomeDaPergunta(dns: ByteArray): Pair<String, Int>? {
+/** O nome da primeira pergunta de [dns] (minúsculo). Null se não der pra ler. */
+fun nomeDaPergunta(dns: ByteArray): String? {
     if (dns.size < 12 || u16(dns, 4) < 1) return null
     val nome = StringBuilder()
     var i = 12
@@ -50,9 +50,8 @@ fun nomeDaPergunta(dns: ByteArray): Pair<String, Int>? {
         for (k in 1..n) nome.append((dns[i + k].toInt() and 0xFF).toChar())
         i += 1 + n
     }
-    i++ // o zero do fim do nome
-    if (i + 4 > dns.size) return null
-    return nome.toString().lowercase() to i + 4
+    if (i + 5 > dns.size) return null // o zero do fim do nome, o tipo e a classe
+    return nome.toString().lowercase()
 }
 
 /** Depois de um nome em [dns] a partir de [inicio] (com ou sem compressão); null se o nome passa do fim. */
