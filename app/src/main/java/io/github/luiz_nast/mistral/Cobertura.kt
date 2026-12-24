@@ -6,9 +6,6 @@
 // sem texto embaixo. Por cima, o aviso e o botão que leva pra tela inicial. Enquanto ela está na tela, toca uma música
 // aleatória da biblioteca dividida com o Tourbillon Alarm (Musicas), começando em 35% do volume de mídia, e outra
 // quando acaba; o volume de antes volta quando a tela some, se a pessoa não mexeu (o dono, 10-31).
-//
-// Só aparece sobre o app do site bloqueado (o escudo só manda mostrar quando esse app está na frente); nunca sobre um
-// banco, o despertador ou qualquer outro. Sem a permissão, não faz nada.
 package io.github.luiz_nast.mistral
 
 import android.content.Context

@@ -1,8 +1,6 @@
 // A plaquinha flutuante do tempo, igual à do Maverick do computador: enquanto o Instagram ou o YouTube está na frente
 // (e ainda não bloqueou), um selo pequeno mostra quanto dos 7 min já foi e quanto falta, com a borda indo do cinza à
-// ferrugem conforme enche. Dá pra arrastar pra qualquer canto (o dono, 10-31), e ele lembra onde ficou. Usa a mesma
-// permissão da tela de bloqueio ("Aparecer sobre outros apps"), não é acessibilidade. Só sobre o Instagram e o YouTube
-// (o escudo só manda mostrar quando um deles está na frente): nunca sobre banco ou outro app.
+// ferrugem conforme enche. Dá pra arrastar pra qualquer canto (o dono, 10-31), e ele lembra onde ficou.
 package io.github.luiz_nast.mistral
 
 import android.annotation.SuppressLint
