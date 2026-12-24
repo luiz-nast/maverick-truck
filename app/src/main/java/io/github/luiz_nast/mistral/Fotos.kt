@@ -47,10 +47,7 @@ object Fotos {
                 val maior = maxOf(info.size.width, info.size.height)
                 if (maior > LADO_MAXIMO) {
                     val escala = LADO_MAXIMO.toFloat() / maior
-                    decodificador.setTargetSize(
-                        (info.size.width * escala).toInt().coerceAtLeast(1),
-                        (info.size.height * escala).toInt().coerceAtLeast(1),
-                    )
+                    decodificador.setTargetSize((info.size.width * escala).toInt(), (info.size.height * escala).toInt())
                 }
                 decodificador.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
             }

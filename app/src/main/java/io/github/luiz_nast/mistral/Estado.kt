@@ -16,7 +16,7 @@ object Estado {
 
     private val _ligado = MutableStateFlow(false)
 
-    /** O escudo está de pé: conta o uso e ejeta. */
+    /** O dono ligou o escudo; se ele está de pé agora, é [Escudo.rodando]. */
     val ligado: StateFlow<Boolean> = _ligado.asStateFlow()
 
     private val _rodada = MutableStateFlow(Rodada())
@@ -75,9 +75,6 @@ object Estado {
         _ligado.value = ligado
         prefs.edit().putBoolean("ligado", ligado).apply()
     }
-
-    /** Está bloqueado agora (a tela não deixa desligar no meio de um bloqueio). */
-    fun bloqueado(agora: Long): Boolean = _rodada.value.bloqueada(agora)
 
     /** A rodada nova; grava no disco quando [gravar], com o uso e a última tela (o escudo grava a cada poucos segundos e quando um bloqueio começa ou acaba). */
     fun atualizar(nova: Rodada, gravar: Boolean) {

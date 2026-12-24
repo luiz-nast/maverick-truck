@@ -195,12 +195,8 @@ class Cobertura(private val ctx: Context, private val aoUsarNavegador: () -> Uni
             PixelFormat.OPAQUE,
         ).apply {
             // Sem isto o app bloqueado aparece embaixo da barra de navegação e, deitado, ao lado do furo da câmera
-            if (Build.VERSION.SDK_INT >= 30) {
-                fitInsetsTypes = 0
-                layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
-            } else {
-                layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-            }
+            layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            if (Build.VERSION.SDK_INT >= 30) fitInsetsTypes = 0
         }
         runCatching { janelas.addView(raiz, params) }
             .onSuccess { vista = raiz }
