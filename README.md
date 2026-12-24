@@ -166,14 +166,6 @@ Most app blockers watch the screen through an accessibility service and press Ho
 
 Code and comments are in Portuguese, like the sibling projects; everything on screen is in English. Logs: `adb logcat -s Mistral`.
 
-To test a block over the cable without waiting 7 minutes, with the shield on (`TesteDoBloqueio.kt`; only adb can call it):
-
-```bash
-adb shell am broadcast -n io.github.luiz_nast.maverick.truck/io.github.luiz_nast.mistral.TesteDoBloqueio --ei minutos 2
-```
-
-`--ei minutos` blocks both for that many minutes (up to 15; 0 frees them at once). `--el usado 415000` in its place leaves the round free with that many ms used (6:55 here), to see the real turn at 7:00.
-
 ## Design decisions
 
 - **Usage-based, then clock-based.** The 7 minutes are of real use, so an idle phone does not burn them, and the 15 minutes are by the clock, so a block cannot be waited out with the screen off any faster. It matches Maverick on the desktop.
