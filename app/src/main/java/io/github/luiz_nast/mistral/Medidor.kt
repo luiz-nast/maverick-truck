@@ -10,7 +10,6 @@ import android.content.Context
 import android.graphics.PixelFormat
 import android.graphics.drawable.GradientDrawable
 import android.provider.Settings
-import android.util.TypedValue
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -50,7 +49,7 @@ class Medidor(private val ctx: Context) {
     @SuppressLint("ClickableViewAccessibility")
     private fun criar() {
         val t = TextView(ctx).apply {
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            textSize = 14f
             setTextColor(Texto.toArgb()) // só a borda muda de cor: a ferrugem no texto não dá contraste
             setPadding(dp(14f), dp(7f), dp(14f), dp(7f))
             background = GradientDrawable().apply {

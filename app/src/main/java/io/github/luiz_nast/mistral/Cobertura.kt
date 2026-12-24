@@ -29,7 +29,6 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import android.util.Log
-import android.util.TypedValue
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.net.toUri
 import android.view.Gravity
@@ -197,7 +196,7 @@ class Cobertura(private val ctx: Context, private val aoUsarNavegador: () -> Uni
         }
         text = texto
         isAllCaps = false
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+        textSize = 16f
         typeface = Typeface.DEFAULT_BOLD
         setTextColor(Texto.toArgb())
         minHeight = dp(56)
