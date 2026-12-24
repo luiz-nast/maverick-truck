@@ -99,7 +99,7 @@ class Cobertura(private val ctx: Context, private val aoUsarNavegador: () -> Uni
         botaoNavegador?.visibility = if (navegador != null) View.VISIBLE else View.GONE
         titulo?.escrever("${site.nome} is blocked")
         linha?.escrever(
-            if (naManha) "Tourbillon's morning routine is on.\nIt opens again when the routine ends."
+            if (naManha) "Tourbillon's morning routine is on.\nIt opens again when it ends."
             else "Your ${LIVRE_MS / 60_000} minutes are up.\nFree again at ${"%tR".format(ate)}.",
         )
     }
@@ -159,8 +159,8 @@ class Cobertura(private val ctx: Context, private val aoUsarNavegador: () -> Uni
             setPadding(dp(32), dp(32), dp(32), dp(32))
             addView(titulo)
             addView(linha)
-            addView(botao("Leave", cheio = true) { paraOInicio() })
-            addView(botaoNavegador, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16) })
+            addView(botao("Leave", cheio = true) { paraOInicio() }, LinearLayout.LayoutParams(dp(320), -2))
+            addView(botaoNavegador, LinearLayout.LayoutParams(dp(320), -2).apply { topMargin = dp(16) })
         }
         raiz.addView(meio, FrameLayout.LayoutParams(-1, -1, Gravity.CENTER))
         foto?.setImageDrawable(abrirFoto(fotos[indice]))
@@ -181,7 +181,7 @@ class Cobertura(private val ctx: Context, private val aoUsarNavegador: () -> Uni
 
     private fun botao(texto: String, cheio: Boolean, aoTocar: () -> Unit) = Button(ctx).apply {
         fun forma(cor: Int) = GradientDrawable().apply {
-            cornerRadius = dp(24).toFloat()
+            cornerRadius = dp(28).toFloat()
             setColor(cor)
         }
         text = texto
@@ -194,7 +194,7 @@ class Cobertura(private val ctx: Context, private val aoUsarNavegador: () -> Uni
         if (!cheio) fundo.setStroke(dp(1), Apagado.toArgb())
         // A máscara é opaca: com a forma transparente, o toque não apareceria
         background = RippleDrawable(ColorStateList.valueOf(Texto.copy(alpha = 0.25f).toArgb()), fundo, forma(Color.WHITE))
-        setPadding(dp(16), dp(12), dp(16), dp(12))
+        setPadding(dp(8), dp(12), dp(8), dp(12))
         setOnClickListener { aoTocar() }
     }
 
