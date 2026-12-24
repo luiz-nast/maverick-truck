@@ -173,8 +173,6 @@ class Cobertura(private val ctx: Context, private val aoUsarNavegador: () -> Uni
         raiz.addView(meio, FrameLayout.LayoutParams(-1, -1, Gravity.CENTER))
         foto?.setImageDrawable(abrirFoto(fotos[indice]))
         val params = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.MATCH_PARENT,
-            WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             // Não rouba o foco do teclado, mas recebe os toques (o fundo os consome); por cima das barras do sistema
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
