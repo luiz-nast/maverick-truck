@@ -43,7 +43,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -163,14 +162,13 @@ private fun Tela(onLigar: () -> Unit, onNotificacoes: () -> Unit) {
     val quer by Estado.ligado.collectAsStateWithLifecycle()
     val rodada by Estado.rodada.collectAsStateWithLifecycle()
     val manha by Estado.manha.collectAsStateWithLifecycle()
-    var agora by remember { mutableLongStateOf(System.currentTimeMillis()) }
     val ligado = quer && Escudo.rodando // caído, continua gravado como ligado; relido a cada segundo, com [agora]
     val dono = LocalLifecycleOwner.current
-    LaunchedEffect(dono) {
+    val agora by produceState(System.currentTimeMillis(), dono) {
         // Só com a tela aberta: o escudo mantém o processo vivo por dias
         dono.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
-                agora = System.currentTimeMillis()
+                value = System.currentTimeMillis()
                 delay(1_000)
             }
         }
