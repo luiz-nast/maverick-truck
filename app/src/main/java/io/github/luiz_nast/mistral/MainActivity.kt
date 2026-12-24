@@ -92,12 +92,6 @@ class MainActivity : ComponentActivity() {
     private val pedirVpn = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         if (r.resultCode == RESULT_OK) Escudo.ligar(this)
     }
-    private val pedirNotificacoes = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-        // Depois de duas recusas o Android não mostra mais a pergunta: só resta a tela dele
-        if (!ok && !shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)) {
-            startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
-        }
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -113,10 +107,7 @@ class MainActivity : ComponentActivity() {
                 ),
                 typography = Tipo, shapes = Formas,
             ) {
-                Tela(
-                    onLigar = ::ligar,
-                    onNotificacoes = { if (Build.VERSION.SDK_INT >= 33) pedirNotificacoes.launch(Manifest.permission.POST_NOTIFICATIONS) },
-                )
+                Tela(onLigar = ::ligar)
             }
         }
     }
@@ -159,7 +150,7 @@ internal fun vpnDePe(ctx: Context): Boolean {
 }
 
 @Composable
-private fun Tela(onLigar: () -> Unit, onNotificacoes: () -> Unit) {
+private fun Tela(onLigar: () -> Unit) {
     val ctx = LocalContext.current
     val quer by Estado.ligado.collectAsStateWithLifecycle()
     val rodada by Estado.rodada.collectAsStateWithLifecycle()
@@ -183,7 +174,10 @@ private fun Tela(onLigar: () -> Unit, onNotificacoes: () -> Unit) {
             Permissao("Usage access", "To know when Instagram or YouTube is open.", Uso.liberado(ctx), essencial = true) {
                 ctx.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
             },
-            Permissao("Notifications", "For the \"blocked\" notice.", notificacoesOk(ctx), abrir = onNotificacoes),
+            Permissao("Notifications", "For the \"blocked\" notice.", notificacoesOk(ctx)) {
+                // Direto na tela do Android: depois de duas recusas ele não mostra mais a pergunta
+                ctx.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName))
+            },
             Permissao("Unrestricted battery", "So Android does not put the shield to sleep.", bateriaOk(ctx)) {
                 ctx.startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, "package:${ctx.packageName}".toUri()))
             },

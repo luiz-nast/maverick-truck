@@ -109,7 +109,7 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 Then open **Mistral** and:
 
 1. **Usage access** › Allow › find Mistral › on.
-2. **Notifications** › Allow (Android 13+).
+2. **Notifications** › Allow › turn them on (Android 13+).
 3. **Unrestricted battery** › Allow (Samsung and others put background apps to sleep).
 4. **Cover blocked apps** › Allow (so a block screen can appear over Instagram and YouTube). TURN ON needs this one and usage access.
 5. **TURN ON** › Android asks once to let it set up a VPN › OK. A key icon shows in the status bar while the shield is up.
