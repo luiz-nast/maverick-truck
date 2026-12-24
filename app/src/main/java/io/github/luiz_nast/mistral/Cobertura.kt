@@ -147,19 +147,14 @@ class Cobertura(private val ctx: Context, private val aoUsarNavegador: () -> Uni
         }
         foto = ImageView(ctx).apply { scaleType = ImageView.ScaleType.FIT_CENTER } // a foto inteira, não um pedaço ampliado
         raiz.addView(foto, FrameLayout.LayoutParams(-1, -1))
-        titulo = TextView(ctx).apply {
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 30f)
-            setTextColor(Texto.toArgb())
+        fun texto(tamanho: Float, cor: Int) = TextView(ctx).apply {
+            textSize = tamanho
+            setTextColor(cor)
             gravity = Gravity.CENTER
             setShadowLayer(8f, 0f, 2f, Color.BLACK)
         }
-        linha = TextView(ctx).apply {
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
-            setTextColor(Corpo.toArgb())
-            gravity = Gravity.CENTER
-            setPadding(0, dp(16), 0, dp(32))
-            setShadowLayer(8f, 0f, 2f, Color.BLACK)
-        }
+        titulo = texto(30f, Texto.toArgb())
+        linha = texto(18f, Corpo.toArgb()).apply { setPadding(0, dp(16), 0, dp(32)) }
         // Só no navegador: usar o navegador pra outra coisa (o dono, 10-31: sem isto, depois do limite era difícil usar o Chrome)
         botaoNavegador = botao("Use the browser for something else", cheio = false) { usarONavegador() }.apply { visibility = View.GONE }
         val meio = LinearLayout(ctx).apply {
