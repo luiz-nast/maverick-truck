@@ -71,7 +71,7 @@ class Escudo : VpnService() {
 
         private const val TIQUE_MS = 1_000L
         private const val GRAVAR_MS = 5_000L
-        private const val GRAVAR_PARADO_MS = 60_000L // sem uso novo por gravar, só a última tela andou
+        private const val GRAVAR_PARADO_MS = 60_000L // fora dos dois sites: no máximo os últimos 5 s de uso esperam por isto
         private const val NOTIFICAR_MS = 5_000L
         private const val ESPERA_DNS_MS = 2_000
         private const val RELER_SERVIDORES_MS = 30_000L
@@ -122,7 +122,6 @@ class Escudo : VpnService() {
     private var naFrenteDesde = 0L // desde quando [ultimoNaFrente] está na frente sem parar
     private var ultimoTique = 0L
     private var gravadoEm = 0L
-    private var usoPorGravar = false // um campo: o uso dos últimos segundos é gravado mesmo depois de sair do site
     private var notificadoEm = 0L
     private var ultimoTexto = ""
     private var avisadoNaFrente: String? = null
@@ -253,18 +252,12 @@ class Escudo : VpnService() {
         val (depois, ejetar) = decidir(antes, emUso, etapa, agora, passou)
         // O uso de tela que o Chiron lê: só o site visível conta (a tela de bloqueio por cima não é uso), e só com o celular desbloqueado
         if (telaLigada() && !getSystemService(KeyguardManager::class.java).isKeyguardLocked) Estado.anotarTela(agora, naFrente)
-        siteVisivel(emUso, ejetar)?.let {
-            Estado.somarUso(it, passou, agora)
-            usoPorGravar = true
-        }
+        siteVisivel(emUso, ejetar)?.let { Estado.somarUso(it, passou, agora) }
         val comecou = !antes.bloqueada(agora) && depois.bloqueada(agora)
         val virou = comecou || (antes.bloqueadoAte != 0L && depois.bloqueadoAte == 0L)
-        val gravar = virou || agora - gravadoEm >= if (usoPorGravar) GRAVAR_MS else GRAVAR_PARADO_MS
+        val gravar = virou || agora - gravadoEm >= if (emUso != null) GRAVAR_MS else GRAVAR_PARADO_MS
         Estado.atualizar(depois, gravar)
-        if (gravar) {
-            gravadoEm = agora
-            usoPorGravar = false
-        }
+        if (gravar) gravadoEm = agora
         if (comecou) Log.i(TAG, "Escudo: 7 min usados (Instagram + YouTube), os dois bloqueados por ${BLOQUEIO_MS / 60_000} min")
         // Bloqueado (ou trancado pela manhã) e um dos dois na frente (o app, ou um navegador no site): a tela de bloqueio aparece por cima dele
         if (ejetar != null) {
