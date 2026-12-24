@@ -122,15 +122,12 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
-     * Gravado como ligado, mas o escudo não está de pé (o app foi morto sem o Android religar): volta sozinho ou, sem a
-     * permissão da VPN, fica desligado e o botão reaparece. Só pergunta com o escudo ligado e nenhuma VPN de pé (caído,
-     * ela é de outro app): o prepare() de um app já permitido a derrubaria.
+     * Gravado como ligado, mas caído (o app foi morto sem o Android religar): o escudo volta sozinho ou, sem a permissão
+     * da VPN, fica desligado. Com a VPN de outro app de pé, nem pergunta: o prepare() de um app já permitido a derrubaria.
      */
     override fun onResume() {
         super.onResume()
-        if (!Estado.ligado.value || Escudo.rodando) return
-        val cm = getSystemService(ConnectivityManager::class.java)
-        if (cm.getNetworkCapabilities(cm.activeNetwork)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true) return
+        if (!Estado.ligado.value || Escudo.rodando || vpnDePe(this)) return
         if (VpnService.prepare(this) == null) Escudo.ligar(this) else Estado.ligar(false)
     }
 
@@ -153,6 +150,12 @@ private fun bateriaOk(ctx: Context) = ctx.getSystemService(PowerManager::class.j
 internal fun dnsParticular(ctx: Context): String? {
     val cm = ctx.getSystemService(ConnectivityManager::class.java)
     return runCatching { cm.getLinkProperties(cm.activeNetwork)?.privateDnsServerName }.getOrNull()
+}
+
+/** Há uma VPN de pé; com o escudo caído, ela é de outro app. */
+internal fun vpnDePe(ctx: Context): Boolean {
+    val cm = ctx.getSystemService(ConnectivityManager::class.java)
+    return cm.getNetworkCapabilities(cm.activeNetwork)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true
 }
 
 @Composable
