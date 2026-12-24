@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.VpnService
 import android.os.Build
 import android.os.Bundle
@@ -122,12 +123,14 @@ class MainActivity : ComponentActivity() {
 
     /**
      * Gravado como ligado, mas o escudo não está de pé (o app foi morto sem o Android religar): volta sozinho ou, sem a
-     * permissão da VPN, fica desligado e o botão reaparece. Só pergunta com o escudo ligado: o prepare() de um app já
-     * permitido derruba a VPN de outro app.
+     * permissão da VPN, fica desligado e o botão reaparece. Só pergunta com o escudo ligado e nenhuma VPN de pé (caído,
+     * ela é de outro app): o prepare() de um app já permitido a derrubaria.
      */
     override fun onResume() {
         super.onResume()
         if (!Estado.ligado.value || Escudo.rodando) return
+        val cm = getSystemService(ConnectivityManager::class.java)
+        if (cm.getNetworkCapabilities(cm.activeNetwork)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true) return
         if (VpnService.prepare(this) == null) Escudo.ligar(this) else Estado.ligar(false)
     }
 

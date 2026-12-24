@@ -2,7 +2,7 @@
 
 **Instagram and YouTube on Android, on a short leash: 7 minutes of use, then 15 minutes blocked.**
 
-The app and the site, in any browser. No account, no server, no accessibility service. It does not cut your internet: when your time is up, it puts a full-screen cover over the app (or sends the browser Home) until the block ends.
+The app and the site, in any browser. No account, no server, no accessibility service. It does not cut your internet: when your time is up, it puts a full-screen cover over the app (or over the browser on the site) until the block ends.
 
 Mistral, formerly Maverick Truck, is the phone sibling of [Maverick](https://github.com/luiz-nast/maverick), the Linux desktop app that limits YouTube and runs Instagram on the same kind of cycle. Like its siblings [Chiron](https://github.com/luiz-nast/chiron-routine), [Veyron](https://github.com/luiz-nast/Veyron), and [Tourbillon Alarm](https://github.com/luiz-nast/tourbillon-alarm), Mistral is named after a Bugatti model (the W16 Mistral). On this phone, it does what Maverick does on the Linux desktop.
 
@@ -137,7 +137,7 @@ Most app blockers watch the screen through an accessibility service and press Ho
 - **A browser on the site.** The shield reads a browser's site from its DNS. Once the browser asks for Instagram/YouTube, it keeps counting while that browser stays in front, even when a playing video asks nothing more; it stops when you leave the browser or the browser asks for another site (a bank page ends it at once). Requests that come with those pages (Google, ads, Facebook CDN) do not end it. Switching to a tab that was already loaded can go unnoticed until you leave the browser.
 - **DNS over TCP** to the shield is not answered. Android uses it only for answers too big for UDP (rare with modern resolvers); such a name can fail to resolve while the shield is on. Set Private DNS to Automatic, not a fixed provider.
 - **Turning it off is possible from Android**: Settings › VPN, or the VPN tile, or uninstalling. So Mistral uses only what it needs to do its job. Mistral is a seatbelt, not a jail. It notifies you when the shield goes down.
-- **Another VPN replaces it.** Android runs one VPN at a time.
+- **Another VPN replaces it.** Android runs one VPN at a time. Opening Mistral does not take the place back from another VPN; TURN ON does.
 - **Private DNS set to a provider** bypasses the shield (see above).
 - **A browser with its own encrypted DNS** set to a fixed provider (Chrome › Settings › Privacy › Use secure DNS › custom provider) bypasses it for sites. Chrome's default ("automatic", with your current provider) is fine.
 - **The app and the site count differently**: the app by what is on screen (exact), the site by the browser's DNS questions (approximate, see above).
