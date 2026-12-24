@@ -60,7 +60,6 @@ private fun cdnDoInstagram(host: String) = host.startsWith("instagram.") && dent
 /** De qual site regrado é [host]; null se de nenhum. */
 fun siteDoDominio(host: String): Site? {
     val h = normalizar(host)
-    if (h.isEmpty()) return null
     if (cdnDoInstagram(h)) return Site.INSTAGRAM
     return Site.entries.firstOrNull { site -> site.dominios.any { dentroDe(h, it) } }
 }

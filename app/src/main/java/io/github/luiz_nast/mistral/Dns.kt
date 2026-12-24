@@ -2,7 +2,6 @@
 // pacote IPv4/UDP e o nome dela, encurtar a validade de uma resposta e montar o pacote de volta.
 package io.github.luiz_nast.mistral
 
-
 /** Uma pergunta de DNS que chegou pelo túnel: de quem ([origem]:[portaOrigem]), pra quem ([destino]:[portaDestino]) e a mensagem. */
 class PerguntaDns(val origem: ByteArray, val destino: ByteArray, val portaOrigem: Int, val portaDestino: Int, val dns: ByteArray)
 

@@ -21,12 +21,11 @@ internal val Corpo = Color(0xFF949AA0) // texto secundário
 internal val Apagado = Color(0xFF7B848C) // legenda e rótulo de seção
 internal val Texto = Color(0xFFECEEF0)
 
-// Os textos: título de tela 28, subtela 22, cartão 18, corpo 16, secundário 14, legenda 12, rótulo 13 em CAIXA ALTA
+// Os textos: título de tela 28, diálogo 22, cartão 18, corpo 16, secundário 14, legenda 12, rótulo 13 em CAIXA ALTA
 private val base = Typography()
 val Tipo = Typography(
     headlineMedium = base.headlineMedium.copy(fontSize = 28.sp, fontWeight = FontWeight.Black),
     headlineSmall = base.titleLarge.copy(fontSize = 22.sp, fontWeight = FontWeight.Black), // título do AlertDialog
-    titleLarge = base.titleLarge.copy(fontSize = 22.sp, fontWeight = FontWeight.Black),
     titleMedium = base.titleMedium.copy(fontSize = 18.sp, fontWeight = FontWeight.Bold),
     labelMedium = base.labelMedium.copy(fontSize = 13.sp, fontWeight = FontWeight.Bold),
 )
