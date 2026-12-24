@@ -23,7 +23,6 @@ class Medidor(private val ctx: Context) {
     private val janelas = ctx.getSystemService(WindowManager::class.java)
     private val prefs = ctx.getSharedPreferences("medidor", Context.MODE_PRIVATE)
     private var selo: TextView? = null
-    private var params: WindowManager.LayoutParams? = null
 
     /** Mostra (ou atualiza) o selo pro [site] na frente: [usadoMs] de [totalMs]. Sem a permissão, não faz nada. */
     fun mostrar(site: Site, usadoMs: Long, totalMs: Long) {
@@ -45,7 +44,6 @@ class Medidor(private val ctx: Context) {
     fun esconder() {
         val v = selo ?: return
         selo = null
-        params = null
         runCatching { janelas.removeView(v) }
     }
 
@@ -73,19 +71,17 @@ class Medidor(private val ctx: Context) {
             x = prefs.getInt("x", (largura - dp(170f)) / 2).coerceAtLeast(0)
             y = prefs.getInt("y", dp(72f))
         }
-        params = lp
-        t.setOnTouchListener(arrastar())
+        t.setOnTouchListener(arrastar(lp))
         runCatching { janelas.addView(t, lp) }.onSuccess { selo = t }
     }
 
     /** Arrasta o selo: a janela segue o dedo; ao soltar, a posição fica guardada. Um toque parado não faz nada (é só mostrador). */
-    private fun arrastar(): View.OnTouchListener {
+    private fun arrastar(lp: WindowManager.LayoutParams): View.OnTouchListener {
         var baseX = 0
         var baseY = 0
         var toqueX = 0f
         var toqueY = 0f
         return View.OnTouchListener { v, e ->
-            val lp = params ?: return@OnTouchListener false
             val m = ctx.resources.displayMetrics
             val maxX = (m.widthPixels - v.width).coerceAtLeast(0)
             val maxY = (m.heightPixels - v.height).coerceAtLeast(0)
