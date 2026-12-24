@@ -95,7 +95,7 @@ class MainActivity : ComponentActivity() {
     }
     private val pedirNotificacoes = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         // Depois de duas recusas o Android não mostra mais a pergunta: só resta a tela dele
-        if (!ok) startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
+        if (!ok && !shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)) startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
