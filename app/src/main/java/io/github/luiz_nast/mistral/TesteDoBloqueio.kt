@@ -23,6 +23,6 @@ class TesteDoBloqueio : BroadcastReceiver() {
         Estado.atualizar(rodada, gravar = true)
         Log.i(TAG, "Teste: Instagram e YouTube ${if (rodada.bloqueada(agora)) "bloqueados por $minutos min" else "livres, ${rodada.usadoMs} ms usados"}")
         // Um tique já, mesmo com a tela apagada: a tela de bloqueio aparece agora
-        if (Estado.ligado.value) Escudo.ligar(ctx)
+        if (Escudo.rodando) Escudo.ligar(ctx)
     }
 }
