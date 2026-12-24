@@ -24,14 +24,8 @@ object Estado {
     /** A rodada única: o Instagram e o YouTube somam no mesmo tempo e são bloqueados juntos. */
     val rodada: StateFlow<Rodada> = _rodada.asStateFlow()
 
-    private val _manha = MutableStateFlow<Etapa?>(null)
-
     /** A etapa da manhã do Tourbillon que vale agora (null: as regras de sempre). Só na memória: o escudo pergunta de novo. */
-    val manha: StateFlow<Etapa?> = _manha.asStateFlow()
-
-    fun mudarManha(etapa: Etapa?) {
-        _manha.value = etapa
-    }
+    val manha = MutableStateFlow<Etapa?>(null)
 
     /** O uso de tela de cada site por dia (14 dias), em memória; vai ao disco junto com a rodada ([atualizar]). */
     @Volatile

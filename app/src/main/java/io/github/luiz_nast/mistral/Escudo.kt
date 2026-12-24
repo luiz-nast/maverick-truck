@@ -289,7 +289,7 @@ class Escudo : VpnService() {
         val etapa = manha?.let { (nome, valeAte) -> etapaQueVale(nome, valeAte, agora) }
         if (etapa != Estado.manha.value) {
             Log.i(TAG, "Escudo: manhã do Tourbillon: ${etapa?.let { "$it (${it.texto})" } ?: "acabou, as regras de sempre"}")
-            Estado.mudarManha(etapa)
+            Estado.manha.value = etapa
         }
         return etapa
     }
