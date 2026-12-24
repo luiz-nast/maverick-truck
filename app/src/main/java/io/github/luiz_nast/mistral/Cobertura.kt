@@ -13,9 +13,9 @@ package io.github.luiz_nast.mistral
 
 import android.content.Context
 import android.content.Intent
-import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.PixelFormat
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
@@ -27,6 +27,7 @@ import android.os.Looper
 import android.provider.Settings
 import android.util.Log
 import android.util.TypedValue
+import androidx.compose.ui.graphics.toArgb
 import androidx.core.net.toUri
 import android.view.Gravity
 import android.view.View
@@ -50,7 +51,7 @@ class Cobertura(private val ctx: Context, private val aoUsarNavegador: () -> Uni
     private var foto: ImageView? = null
     private var titulo: TextView? = null
     private var linha: TextView? = null
-    private var siteNaTela: Site? = null
+    private var naTela: Triple<Site, Long, Boolean>? = null // o site, a hora e a manhã que o texto mostra
     private var botaoNavegador: Button? = null
     private var navegadorNaTela: String? = null // o navegador na frente, se o site está nele (não no app)
 
@@ -65,17 +66,25 @@ class Cobertura(private val ctx: Context, private val aoUsarNavegador: () -> Uni
     private var volumeAntes: Int? = null // o volume de mídia de antes da música, pra devolver
     private var volumeAlvo: Int? = null // o que a música pôs: se a pessoa mexeu depois, o dela fica
     private var foco: AudioFocusRequest? = null
+    private var emPausa = false // uma ligação ou um alarme está com o som: a música que abrir agora espera o foco voltar
 
     /** A próxima foto do carrossel, a cada [TROCA_MS], com um esmaecer rápido. */
     private val trocar = object : Runnable {
         override fun run() {
             val f = foto ?: return
             if (fotos.size > 1) {
-                f.animate().alpha(0f).setDuration(FADE_MS).withEndAction {
-                    indice = (indice + 1) % fotos.size
-                    mostrarFoto()
-                    f.animate().alpha(1f).setDuration(FADE_MS).start()
-                }.start()
+                indice = (indice + 1) % fotos.size
+                val proxima = fotos[indice]
+                thread(name = "foto") {
+                    val imagem = abrirFoto(proxima)
+                    handler.post {
+                        if (foto !== f) return@post // a tela sumiu enquanto a foto abria
+                        f.animate().alpha(0f).setDuration(FADE_MS).withEndAction {
+                            f.setImageDrawable(imagem)
+                            f.animate().alpha(1f).setDuration(FADE_MS).start()
+                        }.start()
+                    }
+                }
             }
             handler.postDelayed(this, TROCA_MS)
         }
@@ -86,7 +95,7 @@ class Cobertura(private val ctx: Context, private val aoUsarNavegador: () -> Uni
      * Tourbillon ([naManha]: sem hora, abre quando ela acabar). Sem a permissão, não faz nada.
      */
     fun mostrar(site: Site, ate: Long, navegador: String? = null, naManha: Boolean = false) {
-        if (Build.VERSION.SDK_INT < 23 || !Settings.canDrawOverlays(ctx)) return
+        if (!Settings.canDrawOverlays(ctx)) return
         if (vista == null) {
             criar()
             if (vista == null) return
@@ -95,10 +104,11 @@ class Cobertura(private val ctx: Context, private val aoUsarNavegador: () -> Uni
         }
         navegadorNaTela = navegador
         botaoNavegador?.visibility = if (navegador != null) View.VISIBLE else View.GONE
-        if (site != siteNaTela) {
-            siteNaTela = site
-            titulo?.text = "${site.nome} is blocked"
-        }
+        // Chamada a cada segundo: o mesmo texto de novo refaria o layout da janela
+        val novo = Triple(site, ate, naManha)
+        if (novo == naTela) return
+        naTela = novo
+        titulo?.text = "${site.nome} is blocked"
         val hora = DateTimeFormatter.ofPattern("HH:mm").format(Instant.ofEpochMilli(ate).atZone(ZoneId.systemDefault()))
         linha?.text = if (naManha) {
             "Tourbillon's morning routine is on.\nIt opens again when the routine ends."
@@ -114,7 +124,7 @@ class Cobertura(private val ctx: Context, private val aoUsarNavegador: () -> Uni
         foto = null
         titulo = null
         linha = null
-        siteNaTela = null
+        naTela = null
         botaoNavegador = null
         navegadorNaTela = null
         handler.removeCallbacks(trocar)
@@ -125,16 +135,10 @@ class Cobertura(private val ctx: Context, private val aoUsarNavegador: () -> Uni
     /** O escudo acabou: tira a tela (e com ela a música). */
     fun liberar() = esconder()
 
-    private fun mostrarFoto() {
-        val f = foto ?: return
-        when (val atual = fotos.getOrNull(indice)) {
-            is Int -> f.setImageResource(atual)
-            is File -> {
-                val bitmap = runCatching { BitmapFactory.decodeFile(atual.path) }.getOrNull()
-                if (bitmap != null) f.setImageBitmap(bitmap) else f.setImageDrawable(null)
-            }
-        }
-    }
+    /** A imagem de um carro (Int) ou de uma foto da galeria (File); null se a foto foi apagada. */
+    private fun abrirFoto(qual: Any): Drawable? = runCatching {
+        if (qual is Int) ctx.getDrawable(qual) else Drawable.createFromPath((qual as File).path)
+    }.getOrNull()
 
     private fun criar() {
         Fotos.carregar(ctx)
@@ -158,23 +162,23 @@ class Cobertura(private val ctx: Context, private val aoUsarNavegador: () -> Uni
         )
         titulo = TextView(ctx).apply {
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 30f)
-            setTextColor(Color.parseColor("#FFECEEF0"))
+            setTextColor(Texto.toArgb())
             gravity = Gravity.CENTER
             setShadowLayer(8f, 0f, 2f, Color.BLACK)
         }
         linha = TextView(ctx).apply {
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
-            setTextColor(Color.parseColor("#FF949AA0"))
+            setTextColor(Corpo.toArgb())
             gravity = Gravity.CENTER
             setPadding(0, dp(16), 0, dp(32))
             setShadowLayer(8f, 0f, 2f, Color.BLACK)
         }
         val botao = Button(ctx).apply {
             text = "Leave"
-            setTextColor(Color.parseColor("#FFECEEF0"))
+            setTextColor(Texto.toArgb())
             background = GradientDrawable().apply {
                 cornerRadius = dp(24).toFloat()
-                setColor(Color.parseColor("#FF8F2E1D"))
+                setColor(Destaque.toArgb())
             }
             setPadding(dp(48), dp(14), dp(48), dp(14))
             setOnClickListener { paraOInicio() }
@@ -183,11 +187,11 @@ class Cobertura(private val ctx: Context, private val aoUsarNavegador: () -> Uni
         botaoNavegador = Button(ctx).apply {
             text = "Use the browser for something else"
             isAllCaps = false
-            setTextColor(Color.parseColor("#FFECEEF0"))
+            setTextColor(Texto.toArgb())
             background = GradientDrawable().apply {
                 cornerRadius = dp(24).toFloat()
                 setColor(Color.TRANSPARENT)
-                setStroke(dp(1), Color.parseColor("#997B848C"))
+                setStroke(dp(1), Apagado.copy(alpha = 0.6f).toArgb())
             }
             setPadding(dp(32), dp(10), dp(32), dp(10))
             visibility = View.GONE
@@ -203,33 +207,59 @@ class Cobertura(private val ctx: Context, private val aoUsarNavegador: () -> Uni
             addView(botaoNavegador, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(16) })
         }
         raiz.addView(meio, FrameLayout.LayoutParams(-1, -1, Gravity.CENTER))
-        mostrarFoto()
-        val tipo = if (Build.VERSION.SDK_INT >= 26) {
-            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-        } else {
-            @Suppress("DEPRECATION") WindowManager.LayoutParams.TYPE_PHONE
-        }
+        foto?.setImageDrawable(abrirFoto(fotos[indice]))
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.MATCH_PARENT,
-            tipo,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             // Não rouba o foco do teclado, mas recebe os toques (o fundo os consome); por cima das barras do sistema
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.OPAQUE,
-        )
+        ).apply {
+            // Sem isto o app bloqueado aparece embaixo da barra de navegação e, deitado, ao lado do furo da câmera
+            if (Build.VERSION.SDK_INT >= 30) {
+                fitInsetsTypes = 0
+                layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+            } else {
+                layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            }
+        }
         runCatching { janelas.addView(raiz, params) }
             .onSuccess { vista = raiz }
             .onFailure { Log.w(TAG, "Tela de bloqueio: o Android não deixou mostrar", it) }
     }
 
     /**
-     * Começa a música: pega o foco de áudio (o app de trás pausa), põe o volume de mídia em 35% e toca um som aleatório
-     * da biblioteca. Numa ligação (sem o foco), nada de música nem de volume mexido. A lista vem do Tourbillon, que pode
-     * estar dormindo: é lida fora da linha principal.
+     * Começa a música: pega o foco de áudio (o app de trás pausa, mesmo sem nenhuma música pra tocar), põe o volume de
+     * mídia em 35% e toca um som aleatório da biblioteca. Numa ligação (sem o foco), nada de música nem de volume mexido.
+     * A lista vem do Tourbillon, que pode estar dormindo: é lida fora da linha principal.
      */
     private fun tocarMusica() {
         val estaVez = ++vez
         erros = 0
+        emPausa = false
+        // Uma ligação ou um alarme tomando o som: a música pausa; perdeu de vez, para
+        val pedido = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+            .setAudioAttributes(atributos())
+            .setOnAudioFocusChangeListener({ mudanca ->
+                when (mudanca) {
+                    AudioManager.AUDIOFOCUS_LOSS -> pararMusica()
+                    AudioManager.AUDIOFOCUS_LOSS_TRANSIENT, AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
+                        emPausa = true
+                        runCatching { tocador?.pause() }
+                    }
+                    AudioManager.AUDIOFOCUS_GAIN -> {
+                        emPausa = false
+                        runCatching { tocador?.start() }
+                    }
+                }
+            }, handler)
+            .build()
+        if (audio.requestAudioFocus(pedido) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+            Log.i(TAG, "Tela de bloqueio: sem o foco de áudio (ligação?), sem música")
+            return
+        }
+        foco = pedido
         thread(name = "musica") {
             val nomes = Musicas.listar(ctx).orEmpty()
             handler.post { if (estaVez == vez && vista != null) comecar(nomes) }
@@ -241,23 +271,6 @@ class Cobertura(private val ctx: Context, private val aoUsarNavegador: () -> Uni
             Log.i(TAG, "Tela de bloqueio: biblioteca de sons vazia (ou sem o Tourbillon), sem música")
             return
         }
-        // Uma ligação ou um alarme tomando o som: a música pausa; perdeu de vez, para
-        val pedido = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
-            .setAudioAttributes(atributos())
-            .setOnAudioFocusChangeListener({ mudanca ->
-                when (mudanca) {
-                    AudioManager.AUDIOFOCUS_LOSS -> pararMusica()
-                    AudioManager.AUDIOFOCUS_LOSS_TRANSIENT, AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK ->
-                        runCatching { tocador?.pause() }
-                    AudioManager.AUDIOFOCUS_GAIN -> runCatching { tocador?.start() }
-                }
-            }, handler)
-            .build()
-        if (audio.requestAudioFocus(pedido) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
-            Log.i(TAG, "Tela de bloqueio: sem o foco de áudio (ligação?), sem música")
-            return
-        }
-        foco = pedido
         val atual = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
         val alvo = volumeDaMusica(audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC))
         if (alvo != atual) {
@@ -307,7 +320,7 @@ class Cobertura(private val ctx: Context, private val aoUsarNavegador: () -> Uni
                         true
                     }
                     mp.prepare()
-                    mp.start()
+                    if (!emPausa) mp.start()
                 }.onFailure { Log.w(TAG, "Tela de bloqueio: $nome não tocou", it) }.isSuccess
                 if (tocou) {
                     tocador = mp
