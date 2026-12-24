@@ -310,17 +310,12 @@ class Escudo : VpnService() {
         if (novo == null) {
             // null sem erro: a VPN agora é de outro app, e perguntar com o prepare() a derrubaria
             if (tentativa.isSuccess) return cair(desligar = true)
-            fecharTunel() // o velho já não tem quem leia: aberto, ele engoliria o DNS do celular
+            trocarTunel(null) // o velho já não tem quem leia: aberto, ele engoliria o DNS do celular
             handler.postDelayed({ if (ligado && tunel == null) montarTunel() }, REMONTAR_MS)
             return
         }
-        val velho = tunel
-        synchronized(travaDaSaida) {
-            tunel = novo
-            saida = FileOutputStream(novo.fileDescriptor)
-        }
+        trocarTunel(novo)
         ler(novo)
-        velho?.let { runCatching { it.close() } }
     }
 
     /**
@@ -490,14 +485,15 @@ class Escudo : VpnService() {
         rodando = false
         cobertura.esconder()
         medidor.esconder()
-        fecharTunel()
+        trocarTunel(null)
     }
 
-    private fun fecharTunel() {
+    /** O túnel de agora passa a ser [novo] (null: nenhum), e o de antes fecha. */
+    private fun trocarTunel(novo: ParcelFileDescriptor?) {
         val velho = tunel
         synchronized(travaDaSaida) {
-            tunel = null
-            saida = null
+            tunel = novo
+            saida = novo?.let { FileOutputStream(it.fileDescriptor) }
         }
         velho?.let { runCatching { it.close() } }
     }
