@@ -150,7 +150,7 @@ private fun notificacoesOk(ctx: Context) = Build.VERSION.SDK_INT < 33 ||
 private fun bateriaOk(ctx: Context) = ctx.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(ctx.packageName)
 
 /** O "DNS particular" do Android com um provedor escolhido (dns.google, por exemplo): o escudo não vê os sites. */
-private fun dnsParticular(ctx: Context): String? {
+internal fun dnsParticular(ctx: Context): String? {
     val cm = ctx.getSystemService(ConnectivityManager::class.java)
     return runCatching { cm.getLinkProperties(cm.activeNetwork)?.privateDnsServerName }.getOrNull()
 }

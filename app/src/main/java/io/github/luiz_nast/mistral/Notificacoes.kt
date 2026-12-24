@@ -14,10 +14,11 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 /** O que impede o escudo ligado de proteger, do pior pro menor, no texto da notificação fixa; null: nada falta. */
-internal fun oQueFalta(usoLiberado: Boolean, podeCobrir: Boolean, dnsParticular: String?): String? = when {
+internal fun oQueFalta(usoLiberado: Boolean, podeCobrir: Boolean, dnsParticular: String?, temTunel: Boolean): String? = when {
     !usoLiberado -> "Not protecting: usage access is off. Tap to fix."
     !podeCobrir -> "Not blocking: cover permission is off. Tap to fix."
     dnsParticular != null -> "Browsers get through: Private DNS is $dnsParticular. Tap to fix."
+    !temTunel -> "Browsers get through: the tunnel is down. Trying again…"
     else -> null
 }
 

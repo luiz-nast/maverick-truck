@@ -143,10 +143,6 @@ class Escudo : VpnService() {
     @Volatile
     private var respondeu: InetAddress? = null
 
-    /** O provedor do "DNS particular" da rede de agora (null: nenhum escolhido): com ele, o escudo não vê os sites. */
-    @Volatile
-    private var dnsParticular: String? = null
-
     private val tique = object : Runnable {
         override fun run() {
             avancar()
@@ -175,7 +171,6 @@ class Escudo : VpnService() {
     private val rede = object : ConnectivityManager.NetworkCallback() {
         override fun onLinkPropertiesChanged(network: Network, linkProperties: LinkProperties) {
             servidoresEm = 0L
-            dnsParticular = linkProperties.privateDnsServerName
         }
     }
 
@@ -470,7 +465,7 @@ class Escudo : VpnService() {
         notificadoEm = agora
         val usoLiberado = Uso.liberado(this)
         if (!usoLiberado) uso = null // sem a permissão, ele repetiria pra sempre o último app; volta com ela ([avancar])
-        val texto = oQueFalta(usoLiberado, Settings.canDrawOverlays(this), dnsParticular) ?: when {
+        val texto = oQueFalta(usoLiberado, Settings.canDrawOverlays(this), dnsParticular(this), temTunel = tunel != null) ?: when {
             etapa != null -> "Tourbillon morning routine · ${etapa.texto}"
             rodada.bloqueada(agora) -> "Instagram & YouTube blocked · ${mmss(rodada.restanteMs(agora))} left"
             else -> "Instagram & YouTube · ${mmss(rodada.usadoMs)} of ${mmss(LIVRE_MS)} used"

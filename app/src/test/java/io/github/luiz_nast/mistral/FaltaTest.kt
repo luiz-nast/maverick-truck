@@ -8,9 +8,10 @@ import org.junit.Test
 class FaltaTest {
     @Test
     fun oQueFaltaSegueAOrdemDoEstrago() {
-        assertNull(oQueFalta(usoLiberado = true, podeCobrir = true, dnsParticular = null))
-        assertEquals("Not protecting: usage access is off. Tap to fix.", oQueFalta(false, false, "dns.google"))
-        assertEquals("Not blocking: cover permission is off. Tap to fix.", oQueFalta(true, false, "dns.google"))
-        assertEquals("Browsers get through: Private DNS is dns.google. Tap to fix.", oQueFalta(true, true, "dns.google"))
+        assertNull(oQueFalta(usoLiberado = true, podeCobrir = true, dnsParticular = null, temTunel = true))
+        assertEquals("Not protecting: usage access is off. Tap to fix.", oQueFalta(false, false, "dns.google", false))
+        assertEquals("Not blocking: cover permission is off. Tap to fix.", oQueFalta(true, false, "dns.google", false))
+        assertEquals("Browsers get through: Private DNS is dns.google. Tap to fix.", oQueFalta(true, true, "dns.google", false))
+        assertEquals("Browsers get through: the tunnel is down. Trying again…", oQueFalta(true, true, null, false))
     }
 }
