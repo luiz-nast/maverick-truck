@@ -167,6 +167,7 @@ class Escudo : VpnService() {
     /** A rede mudou (saiu do Wi-Fi pro 4G, por exemplo): os servidores de DNS de verdade são lidos de novo. */
     private val rede = object : ConnectivityManager.NetworkCallback() {
         override fun onLinkPropertiesChanged(network: Network, linkProperties: LinkProperties) {
+            respondeu = null // a preferência era da rede de antes
             servidoresEm = 0L
         }
     }
