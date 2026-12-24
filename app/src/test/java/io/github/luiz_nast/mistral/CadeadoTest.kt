@@ -19,16 +19,16 @@ class CadeadoTest {
 
     @Test
     fun livreMostraOTempoUsado() {
-        assertEquals(Quatro(Corpo, 0f, "0:00", "Free · 0:00 of 7:00 used · 7:00 left"), cadeado(Rodada(), agora, true, null))
+        assertEquals(Quatro(Corpo, 0f, "0:00", "Free · 0:00 of 7:00 used\n7:00 left"), cadeado(Rodada(), agora, true, null))
         assertEquals(
-            Quatro(DestaqueClaro, 150f / 420, "2:30", "Free · 2:30 of 7:00 used · 4:30 left"),
+            Quatro(DestaqueClaro, 150f / 420, "2:30", "Free · 2:30 of 7:00 used\n4:30 left"),
             cadeado(livre, agora, true, null),
         )
     }
 
     @Test
     fun bloqueadoMostraQuantoFalta() {
-        assertEquals(Quatro(Vermelho, 10f / 15, "10:00", "Blocked · free again in 10:00"), cadeado(bloqueada, agora, true, null))
+        assertEquals(Quatro(Vermelho, 10f / 15, "10:00", "Blocked · free in 10:00"), cadeado(bloqueada, agora, true, null))
     }
 
     @Test

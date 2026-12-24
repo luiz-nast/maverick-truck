@@ -18,6 +18,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -174,6 +175,9 @@ private fun Tela(onLigar: () -> Unit) {
             Permissao("Usage access", "To know when Instagram or YouTube is open.", Uso.liberado(ctx), essencial = true) {
                 ctx.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
             },
+            Permissao("Cover blocked apps", "To put a block screen over Instagram and YouTube.", Settings.canDrawOverlays(ctx), essencial = true) {
+                ctx.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, "package:${ctx.packageName}".toUri()))
+            },
             Permissao("Notifications", "For the \"blocked\" notice.", notificacoesOk(ctx)) {
                 // Direto na tela do Android: depois de duas recusas ele não mostra mais a pergunta
                 ctx.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName))
@@ -181,13 +185,10 @@ private fun Tela(onLigar: () -> Unit) {
             Permissao("Unrestricted battery", "So Android does not put the shield to sleep.", bateriaOk(ctx)) {
                 ctx.startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, "package:${ctx.packageName}".toUri()))
             },
-            Permissao("Cover blocked apps", "To put a block screen over Instagram and YouTube.", Settings.canDrawOverlays(ctx), essencial = true) {
-                ctx.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, "package:${ctx.packageName}".toUri()))
-            },
         )
     }
     val (dadas, faltam) = permissoes.partition { it.ok }
-    val falta = faltam.filter { it.essencial }.joinToString(" and ") { it.nome }
+    val falta = faltam.filter { it.essencial }.joinToString(" and ") { "\"${it.nome}\"" }
     val particular = remember(voltas) { dnsParticular(ctx) }
 
     Column(
@@ -200,11 +201,10 @@ private fun Tela(onLigar: () -> Unit) {
         )
         Spacer(Modifier.height(20.dp))
         CartaoDoCadeado(rodada, agora, ligado, manha)
-        Spacer(Modifier.height(20.dp))
+        if (!ligado || falta.isNotEmpty()) Spacer(Modifier.height(20.dp))
         if (!ligado) {
             Button(
-                onClick = onLigar, enabled = falta.isEmpty(), modifier = Modifier.fillMaxWidth().height(Medida.botao),
-                colors = ButtonDefaults.buttonColors(containerColor = Destaque, contentColor = Texto),
+                onClick = onLigar, enabled = falta.isEmpty(), colors = coresCheias(), modifier = Modifier.fillMaxWidth().height(Medida.botao),
             ) { Text("TURN ON", fontSize = 18.sp, fontWeight = FontWeight.Black) }
             if (falta.isNotEmpty()) Text("Allow $falta first.", color = Corpo, fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp))
         } else if (falta.isNotEmpty()) {
@@ -224,7 +224,7 @@ private fun Tela(onLigar: () -> Unit) {
         CartaoDeMusicas(voltas)
         Spacer(Modifier.height(Medida.entreCartoes))
         CartaoDeFotos()
-        Permissoes("PERMISSIONS", dadas)
+        Permissoes(if (faltam.isEmpty()) "PERMISSIONS" else "ALLOWED", dadas)
         Spacer(Modifier.height(Medida.antesDeSecao))
         Text(
             "Counts only while the app (or the site, in a browser) is on screen. Banks and Tourbillon Alarm stay outside " +
@@ -278,7 +278,7 @@ private fun CartaoDeMusicas(voltas: Int) {
         when {
             !carregou -> Text("Loading…", color = Corpo, fontSize = 14.sp)
             lista == null -> Text("Tourbillon Alarm is not available, so there is no music library to share.", color = Corpo, fontSize = 14.sp)
-            lista.isEmpty() -> Text("No songs yet.", color = Corpo, fontSize = 14.sp)
+            lista.isEmpty() -> Text("No songs yet.", color = Corpo, fontSize = 14.sp, modifier = Modifier.padding(bottom = 8.dp))
             else -> for (nome in lista) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(nome, color = Texto, fontSize = 16.sp, modifier = Modifier.weight(1f))
@@ -287,9 +287,10 @@ private fun CartaoDeMusicas(voltas: Int) {
             }
         }
         if (carregou && lista != null) {
-            TextButton(onClick = { escolher.launch(arrayOf("audio/*")) }, enabled = !ocupado) {
-                Text(if (ocupado) "Adding…" else "+ Add song", fontWeight = FontWeight.Bold)
-            }
+            TextButton(
+                onClick = { escolher.launch(arrayOf("audio/*")) }, enabled = !ocupado,
+                border = BorderStroke(1.dp, Apagado), contentPadding = ButtonDefaults.ContentPadding,
+            ) { Text(if (ocupado) "Adding…" else "+ Add song") }
         }
     }
     apagar?.let { nome ->
@@ -345,9 +346,9 @@ private fun CartaoDeFotos() {
             }
         }
         TextButton(
-            onClick = { escolher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-            enabled = !ocupado,
-        ) { Text(if (ocupado) "Adding…" else "+ Add from gallery", fontWeight = FontWeight.Bold) }
+            onClick = { escolher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, enabled = !ocupado,
+            border = BorderStroke(1.dp, Apagado), contentPadding = ButtonDefaults.ContentPadding,
+        ) { Text(if (ocupado) "Adding…" else "+ Add from gallery") }
     }
     apagar?.let { f ->
         Confirmar(
@@ -357,6 +358,10 @@ private fun CartaoDeFotos() {
     }
 }
 
+/** O botão que leva adiante; apagado, também nas cores do app. */
+@Composable
+private fun coresCheias() = ButtonDefaults.buttonColors(Destaque, Texto, disabledContainerColor = Cartao, disabledContentColor = Corpo)
+
 /** A pergunta antes de apagar: [botao] fecha e faz; "Keep" ou um toque fora só fecha. */
 @Composable
 private fun Confirmar(titulo: String, texto: String, botao: String, aoFechar: () -> Unit, aoConfirmar: () -> Unit) {
@@ -364,7 +369,7 @@ private fun Confirmar(titulo: String, texto: String, botao: String, aoFechar: ()
         onDismissRequest = aoFechar,
         title = { Text(titulo) },
         text = { Text(texto) },
-        confirmButton = { TextButton(onClick = { aoFechar(); aoConfirmar() }) { Text(botao, color = Vermelho) } },
+        confirmButton = { Button(onClick = { aoFechar(); aoConfirmar() }, colors = coresCheias()) { Text(botao) } },
         dismissButton = { TextButton(onClick = aoFechar) { Text("Keep") } },
     )
 }
@@ -393,12 +398,12 @@ internal fun cadeado(rodada: Rodada, agora: Long, ligado: Boolean, manha: Etapa?
     if (!ligado) return Quatro(Apagado, 0f, "off", "Shield off")
     val restante = rodada.restanteMs(agora)
     val daRodada = if (rodada.bloqueada(agora)) {
-        Quatro(Vermelho, restante.toFloat() / BLOQUEIO_MS, mmss(restante), "Blocked · free again in ${mmss(restante)}")
+        Quatro(Vermelho, restante.toFloat() / BLOQUEIO_MS, mmss(restante), "Blocked · free in ${mmss(restante)}")
     } else {
         // No meio do anel, o tempo USADO, igual à plaquinha por cima do Instagram (o dono, 10-31: 2:30 lá e 4:28 aqui confundia)
         Quatro(
             if (rodada.usadoMs == 0L) Corpo else DestaqueClaro, rodada.usadoMs.toFloat() / LIVRE_MS, mmss(rodada.usadoMs),
-            "Free · ${mmss(rodada.usadoMs)} of ${mmss(LIVRE_MS)} used · ${mmss(restante)} left",
+            "Free · ${mmss(rodada.usadoMs)} of ${mmss(LIVRE_MS)} used\n${mmss(restante)} left",
         )
     }
     // De manhã quem manda nos sites é o Tourbillon: "Free" ou "Blocked" da rodada mentiria
@@ -420,12 +425,9 @@ private fun CartaoDoCadeado(rodada: Rodada, agora: Long, ligado: Boolean, manha:
         Column {
             Text("Instagram & YouTube", color = Texto, style = MaterialTheme.typography.titleMedium)
             Text(linha, color = Texto, fontSize = 16.sp)
-            Text("One leash for both", color = Corpo, fontSize = 14.sp)
             // Na manhã do Tourbillon, só se vê: não há o que pausar nem regra pra mudar aqui (o dono, 11-08)
-            if (ligado && manha != null) {
-                val ciclo = if (rodada.bloqueada(agora)) "The block keeps running." else "The ${LIVRE_MS / 60_000} minutes are paused."
-                Text("Tourbillon morning routine. $ciclo", color = Corpo, fontSize = 14.sp)
-            }
+            val ciclo = if (rodada.bloqueada(agora)) "The block keeps running." else "The ${LIVRE_MS / 60_000} minutes are paused."
+            Text(if (ligado && manha != null) "Tourbillon morning routine. $ciclo" else "One leash for both", color = Corpo, fontSize = 14.sp)
         }
     }
 }
@@ -470,7 +472,8 @@ private fun LinhaDePermissao(p: Permissao) {
                 modifier = Modifier.clearAndSetSemantics { text = AnnotatedString("Allowed") },
             )
         } else {
-            TextButton(onClick = p.abrir) { Text("Allow", fontWeight = FontWeight.Bold) }
+            val cores = if (p.essencial) coresCheias() else ButtonDefaults.textButtonColors()
+            Button(onClick = p.abrir, colors = cores) { Text("Allow", fontWeight = FontWeight.Bold) }
         }
     }
 }
