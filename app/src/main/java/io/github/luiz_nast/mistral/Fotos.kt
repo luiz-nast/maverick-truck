@@ -39,21 +39,26 @@ object Fotos {
     fun adicionar(ctx: Context, uri: Uri): Boolean {
         carregar(ctx)
         val destino = File(pasta, "foto_${System.currentTimeMillis()}_${(0..9999).random()}.jpg")
+        // Só entra na pasta depois de inteira: o app morto no meio da cópia deixaria uma foto cortada no carrossel
+        val temporario = File(ctx.cacheDir, destino.name)
         val ok = runCatching {
             val fonte = ImageDecoder.createSource(ctx.contentResolver, uri)
             val bitmap = ImageDecoder.decodeBitmap(fonte) { decodificador, info, _ ->
                 val maior = maxOf(info.size.width, info.size.height)
                 if (maior > LADO_MAXIMO) {
                     val escala = LADO_MAXIMO.toFloat() / maior
-                    decodificador.setTargetSize((info.size.width * escala).toInt(), (info.size.height * escala).toInt())
+                    decodificador.setTargetSize(
+                        (info.size.width * escala).toInt().coerceAtLeast(1),
+                        (info.size.height * escala).toInt().coerceAtLeast(1),
+                    )
                 }
                 decodificador.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
             }
-            destino.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 88, it) }
+            val gravou = temporario.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 88, it) }
             bitmap.recycle()
-            destino.length() > 0
+            gravou && temporario.renameTo(destino)
         }.onFailure { Log.w(TAG, "Fotos: não deu pra copiar $uri", it) }.getOrDefault(false)
-        if (!ok) destino.delete()
+        if (!ok) temporario.delete()
         reler()
         return ok
     }
