@@ -156,12 +156,11 @@ class Escudo : VpnService() {
                 avancar()
                 cobertura.esconder()
                 medidor.esconder()
-                ultimoTique = 0L
             } else {
-                ultimoTique = 0L
                 navegadores = Uso.navegadores(this@Escudo)
                 handler.post(tique)
             }
+            ultimoTique = 0L
         }
     }
 
