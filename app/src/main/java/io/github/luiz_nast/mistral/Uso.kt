@@ -11,9 +11,16 @@ import android.content.pm.PackageManager
 import android.os.Process
 import androidx.core.net.toUri
 
+/** Quem fica na frente depois do evento [tipo] do app [pacote], com [naFrente] na frente antes dele. */
+internal fun naFrenteDepois(naFrente: String?, tipo: Int, pacote: String?): String? = when {
+    tipo == UsageEvents.Event.ACTIVITY_RESUMED -> pacote
+    tipo == UsageEvents.Event.ACTIVITY_PAUSED && pacote == naFrente -> null
+    else -> naFrente
+}
+
 class Uso(private val ctx: Context) {
     private val historico = ctx.getSystemService(UsageStatsManager::class.java)
-    private var lidoAte = System.currentTimeMillis() - 10 * 60_000L // na primeira vez, os últimos minutos dizem quem está na frente
+    private var lidoAte = System.currentTimeMillis() - 6 * 3_600_000L // na primeira vez, longe: quem já está na frente pode ter aberto há horas
     private var naFrente: String? = null
 
     /** O pacote do app na frente agora (o último que abriu uma tela), lendo só o que aconteceu desde a última vez. */
@@ -25,10 +32,7 @@ class Uso(private val ctx: Context) {
         val e = UsageEvents.Event()
         while (eventos.hasNextEvent()) {
             eventos.getNextEvent(e)
-            when (e.eventType) {
-                UsageEvents.Event.ACTIVITY_RESUMED -> naFrente = e.packageName
-                UsageEvents.Event.ACTIVITY_PAUSED -> if (e.packageName == naFrente) naFrente = null
-            }
+            naFrente = naFrenteDepois(naFrente, e.eventType, e.packageName)
         }
         lidoAte = agora
         return naFrente
@@ -50,9 +54,5 @@ class Uso(private val ctx: Context) {
             return ctx.packageManager.queryIntentActivities(link, PackageManager.MATCH_ALL)
                 .map { it.activityInfo.packageName }.toSet() - ctx.packageName
         }
-
-        /** O número de usuário (uid) de cada pacote instalado de [pacotes]. */
-        fun uids(ctx: Context, pacotes: Set<String>): Set<Int> =
-            pacotes.mapNotNull { runCatching { ctx.packageManager.getPackageUid(it, 0) }.getOrNull() }.toSet()
     }
 }

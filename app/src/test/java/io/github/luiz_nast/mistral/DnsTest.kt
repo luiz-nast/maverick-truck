@@ -4,9 +4,8 @@ import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Assert.assertFalse
 import org.junit.Test
+import java.nio.ByteBuffer
 import kotlin.random.Random
 
 class DnsTest {
@@ -42,8 +41,32 @@ class DnsTest {
         assertArrayEquals(dns, lida.destino)
         assertEquals(40_000, lida.portaOrigem)
         assertEquals("www.instagram.com", nomeDaPergunta(lida.dns))
-        // O pacote que montamos tem as duas somas de verificação certas
+        // A soma do cabeçalho IP confere (a do UDP: aSomaDoUdpConfere)
         assertEquals(0, somaDe(p, 0, 20))
+    }
+
+    @Test
+    fun aSomaDoUdpConfere() {
+        val perguntas = listOf(pergunta("a.com"), pergunta("ab.com"))
+        assertEquals(listOf(1, 0), perguntas.map { it.size % 2 }) // uma ímpar e uma par
+        for (x in perguntas) {
+            val p = pacoteUdp(celular, dns, 40_000, 53, x)
+            // O pseudo-cabeçalho (os endereços, o protocolo e o tamanho do UDP) e o UDP inteiro
+            val somado = celular + dns + byteArrayOf(0, 17, 0, (8 + x.size).toByte()) + p.copyOfRange(20, p.size)
+            assertEquals(0, somaDe(somado, 0, somado.size))
+            assertArrayEquals(x, lerPerguntaDns(p, p.size)!!.dns)
+
+            // Cabeçalho IP com 4 bytes de opções
+            val comOpcoes = p.copyOf(20) + byteArrayOf(1, 1, 1, 1) + p.copyOfRange(20, p.size)
+            comOpcoes[0] = 0x46
+            comOpcoes[3] = comOpcoes.size.toByte()
+            assertArrayEquals(x, lerPerguntaDns(comOpcoes, comOpcoes.size)!!.dns)
+
+            val primeiroPedaco = p.copyOf().also { it[6] = 0x20 }
+            assertNull(lerPerguntaDns(primeiroPedaco, primeiroPedaco.size))
+            val ultimoPedaco = p.copyOf().also { it[6] = 0; it[7] = 1 }
+            assertNull(lerPerguntaDns(ultimoPedaco, ultimoPedaco.size))
+        }
     }
 
     @Test
@@ -69,6 +92,27 @@ class DnsTest {
     }
 
     @Test
+    fun encurtaTodosOsRegistros() {
+        fun registro(nome: ByteArray, tipo: Int, ttl: Int, dados: ByteArray) =
+            nome + ByteBuffer.allocate(10).putShort(tipo.toShort()).putShort(1).putInt(ttl).putShort(dados.size.toShort()).array() + dados
+
+        val comprimido = byteArrayOf(0xC0.toByte(), 12) // aponta pro nome da pergunta
+        val inteiro = pergunta("z.ig.me").let { it.copyOfRange(12, it.size - 4) }
+        val ip = byteArrayOf(142.toByte(), 250.toByte(), 1, 1)
+
+        /** Um CNAME, dois A e um NS (a autoridade), com estas validades. */
+        fun montar(cname: Int, a1: Int, a2: Int, ns: Int) =
+            byteArrayOf(0x12, 0x34, 0x81.toByte(), 0x80.toByte(), 0, 1, 0, 3, 0, 1, 0, 0) + q.copyOfRange(12, q.size) +
+                registro(comprimido, 5, cname, inteiro) + registro(inteiro, 1, a1, ip) + registro(inteiro, 1, a2, ip) +
+                registro(comprimido, 2, ns, inteiro)
+
+        val longa = montar(300, 3_600, 5, 172_800)
+        assertArrayEquals(montar(10, 10, 5, 10), encurtarTtl(longa, 10))
+        // Cortada em qualquer ponto, volta do mesmo tamanho e sem derrubar nada
+        for (n in longa.indices) assertEquals(n, encurtarTtl(longa.copyOf(n), 10).size)
+    }
+
+    @Test
     fun nadaQueChegaDerrubaALeitura() {
         val sorteio = Random(1)
         val validos = listOf(pacoteUdp(celular, dns, 40_000, 53, q), q, resposta)
@@ -89,7 +133,7 @@ class DnsTest {
         var s = 0L
         var k = i
         while (k < i + n) {
-            s += ((b[k].toInt() and 0xFF) shl 8) or (b[k + 1].toInt() and 0xFF)
+            s += ((b[k].toInt() and 0xFF) shl 8) or (if (k + 1 < i + n) b[k + 1].toInt() and 0xFF else 0)
             k += 2
         }
         while (s ushr 16 != 0L) s = (s and 0xFFFF) + (s ushr 16)
