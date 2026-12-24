@@ -39,7 +39,6 @@ import android.system.OsConstants
 import android.system.StructPollfd
 import android.util.Log
 import androidx.core.app.ServiceCompat
-import androidx.core.content.ContextCompat
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.IOException
@@ -95,7 +94,7 @@ class Escudo : VpnService() {
 
         /** Liga o escudo; sem a permissão da VPN ([VpnService.prepare]), ele avisa, grava desligado e para. */
         fun ligar(ctx: Context) {
-            ContextCompat.startForegroundService(ctx, Intent(ctx, Escudo::class.java))
+            ctx.startForegroundService(Intent(ctx, Escudo::class.java))
         }
     }
 
@@ -205,14 +204,7 @@ class Escudo : VpnService() {
             Estado.ligar(true)
             Notificacoes.tirarReligar(this) // antes do túnel: se ele falhar agora, o aviso novo fica
             navegadores = Uso.navegadores(this)
-            ContextCompat.registerReceiver(
-                this, tela,
-                IntentFilter().apply {
-                    addAction(Intent.ACTION_SCREEN_ON)
-                    addAction(Intent.ACTION_SCREEN_OFF)
-                },
-                ContextCompat.RECEIVER_NOT_EXPORTED,
-            )
+            registerReceiver(tela, IntentFilter(Intent.ACTION_SCREEN_ON).apply { addAction(Intent.ACTION_SCREEN_OFF) })
             runCatching { getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(rede) }
             ultimoTique = 0L
             montarTunel()
