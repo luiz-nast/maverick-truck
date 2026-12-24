@@ -9,9 +9,6 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 
 /** O que impede o escudo ligado de proteger, do pior pro menor, no texto da notificação fixa; null: nada falta. */
 internal fun oQueFalta(usoLiberado: Boolean, podeCobrir: Boolean, dnsParticular: String?, temTunel: Boolean): String? = when {
@@ -66,7 +63,7 @@ object Notificacoes {
 
     /** O [site] está bloqueado até [ate] (epoch): o aviso por cima, que some sozinho quando o bloqueio acaba. */
     fun avisarBloqueio(ctx: Context, site: Site, ate: Long) {
-        val hora = DateTimeFormatter.ofPattern("HH:mm").format(Instant.ofEpochMilli(ate).atZone(ZoneId.systemDefault()))
+        val hora = "%tR".format(ate)
         val aviso = base(ctx, CANAL_BLOQUEIO, "${site.nome} blocked", "Your ${LIVRE_MS / 60_000} minutes are up. Free again at $hora.")
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_STATUS)

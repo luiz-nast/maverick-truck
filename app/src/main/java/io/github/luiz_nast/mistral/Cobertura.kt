@@ -41,9 +41,6 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import java.io.File
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import kotlin.concurrent.thread
 
 class Cobertura(private val ctx: Context, private val aoUsarNavegador: () -> Unit = {}) {
@@ -112,7 +109,7 @@ class Cobertura(private val ctx: Context, private val aoUsarNavegador: () -> Uni
         if (novo == naTela) return
         naTela = novo
         titulo?.text = "${site.nome} is blocked"
-        val hora = DateTimeFormatter.ofPattern("HH:mm").format(Instant.ofEpochMilli(ate).atZone(ZoneId.systemDefault()))
+        val hora = "%tR".format(ate)
         linha?.text = if (naManha) {
             "Tourbillon's morning routine is on.\nIt opens again when the routine ends."
         } else {
