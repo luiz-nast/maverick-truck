@@ -1,4 +1,4 @@
-// A tela do app: a rodada de cada site (o anel), o botão de ligar (desligar não tem: o dono, 10-31) e as permissões. Quem conta e bloqueia
+// A tela do app: a rodada (o anel), o botão de ligar (desligar não tem: o dono, 10-31) e as permissões. Quem conta e bloqueia
 // é o escudo ([Escudo]); aqui só se desenha o [Estado].
 package io.github.luiz_nast.mistral
 
@@ -38,7 +38,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -59,9 +58,10 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
 import android.graphics.BitmapFactory
 import android.widget.Toast
@@ -78,6 +78,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -87,7 +92,10 @@ class MainActivity : ComponentActivity() {
     private val pedirVpn = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         if (r.resultCode == RESULT_OK) Escudo.ligar(this)
     }
-    private val pedirNotificacoes = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    private val pedirNotificacoes = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        // Depois de duas recusas o Android não mostra mais a pergunta: só resta a tela dele
+        if (!ok) startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -96,7 +104,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme(
                 colorScheme = darkColorScheme(
-                    primary = DestaqueClaro, background = Fundo, surface = Cartao,
+                    primary = Texto, background = Fundo, surface = Cartao,
                     surfaceContainerHigh = Cartao, onSurface = Texto, onSurfaceVariant = Corpo, // os diálogos
                 ),
                 typography = Tipo, shapes = Formas,
@@ -144,24 +152,24 @@ private fun dnsParticular(ctx: Context): String? {
 @Composable
 private fun Tela(onLigar: () -> Unit, onNotificacoes: () -> Unit) {
     val ctx = LocalContext.current
-    val ligado by Estado.ligado.collectAsStateWithLifecycle()
+    val quer by Estado.ligado.collectAsStateWithLifecycle()
     val rodada by Estado.rodada.collectAsStateWithLifecycle()
     val manha by Estado.manha.collectAsStateWithLifecycle()
     var agora by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            agora = System.currentTimeMillis()
-            delay(1_000)
+    val ligado = quer && Escudo.rodando // caído, continua gravado como ligado; relido a cada segundo, com [agora]
+    val dono = LocalLifecycleOwner.current
+    LaunchedEffect(dono) {
+        // Só com a tela aberta: o escudo mantém o processo vivo por dias
+        dono.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                agora = System.currentTimeMillis()
+                delay(1_000)
+            }
         }
     }
     // Volta das Configurações: as permissões são lidas de novo
     var voltas by remember { mutableIntStateOf(0) }
-    val dono = LocalLifecycleOwner.current
-    DisposableEffect(dono) {
-        val olhar = LifecycleEventObserver { _, e -> if (e == Lifecycle.Event.ON_RESUME) voltas++ }
-        dono.lifecycle.addObserver(olhar)
-        onDispose { dono.lifecycle.removeObserver(olhar) }
-    }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { voltas++ }
     val permissoes = remember(voltas) {
         listOf(
             Permissao("Usage access", "To know when Instagram or YouTube is open.", Uso.liberado(ctx), essencial = true) {
@@ -176,7 +184,8 @@ private fun Tela(onLigar: () -> Unit, onNotificacoes: () -> Unit) {
             },
         )
     }
-    val falta = permissoes.filter { it.essencial && !it.ok }.joinToString(" and ") { it.nome }
+    val (dadas, faltam) = permissoes.partition { it.ok }
+    val falta = faltam.filter { it.essencial }.joinToString(" and ") { it.nome }
     val particular = remember(voltas) { dnsParticular(ctx) }
 
     Column(
@@ -206,16 +215,14 @@ private fun Tela(onLigar: () -> Unit, onNotificacoes: () -> Unit) {
                     "Settings › Connections › More connection settings › Private DNS.",
             )
         }
+        Permissoes("MISSING PERMISSIONS", faltam)
         Spacer(Modifier.height(Medida.antesDeSecao))
         Text("BLOCK SCREEN", color = Apagado, style = MaterialTheme.typography.labelMedium)
         Spacer(Modifier.height(Medida.rotulo))
         CartaoDeMusicas(voltas)
         Spacer(Modifier.height(Medida.entreCartoes))
         CartaoDeFotos()
-        Spacer(Modifier.height(Medida.antesDeSecao))
-        Text("PERMISSIONS", color = Apagado, style = MaterialTheme.typography.labelMedium)
-        Spacer(Modifier.height(Medida.rotulo))
-        for (p in permissoes) LinhaDePermissao(p)
+        Permissoes("PERMISSIONS", dadas)
         Spacer(Modifier.height(Medida.antesDeSecao))
         Text(
             "Counts only while the app (or the site, in a browser) is on screen. Banks and Tourbillon Alarm stay outside " +
@@ -268,40 +275,32 @@ private fun CartaoDeMusicas(voltas: Int) {
         val lista = nomes
         when {
             !carregou -> Text("Loading…", color = Corpo, fontSize = 14.sp)
-            lista == null -> Text("Tourbillon Alarm is not available, so there is no music library to share.", color = DestaqueClaro, fontSize = 14.sp)
+            lista == null -> Text("Tourbillon Alarm is not available, so there is no music library to share.", color = Corpo, fontSize = 14.sp)
             lista.isEmpty() -> Text("No songs yet.", color = Corpo, fontSize = 14.sp)
             else -> for (nome in lista) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(nome, color = Texto, fontSize = 16.sp, modifier = Modifier.weight(1f))
-                    TextButton(onClick = { apagar = nome }) { Text("Delete", color = Vermelho) }
+                    TextButton(onClick = { apagar = nome }) { Text("Delete", color = Corpo) }
                 }
             }
         }
         if (carregou && lista != null) {
             TextButton(onClick = { escolher.launch(arrayOf("audio/*")) }, enabled = !ocupado) {
-                Text(if (ocupado) "Adding…" else "+ Add song", color = DestaqueClaro, fontWeight = FontWeight.Bold)
+                Text(if (ocupado) "Adding…" else "+ Add song", fontWeight = FontWeight.Bold)
             }
         }
     }
     apagar?.let { nome ->
-        AlertDialog(
-            onDismissRequest = { apagar = null },
-            title = { Text("Delete $nome?") },
-            text = { Text("It leaves the shared library: Mistral and Tourbillon Alarm both lose it.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    apagar = null
-                    escopo.launch {
-                        val ok = withContext(Dispatchers.IO) { Musicas.apagar(ctx, nome) }
-                        if (!ok) {
-                            Toast.makeText(ctx, "Not deleted: Tourbillon Alarm uses it (default or an alarm's sound). Change it there first.", Toast.LENGTH_LONG).show()
-                        }
-                        recarga++
-                    }
-                }) { Text("Delete", color = Vermelho) }
-            },
-            dismissButton = { TextButton(onClick = { apagar = null }) { Text("Keep") } },
-        )
+        Confirmar(
+            "Delete $nome?", "It leaves the shared library: Mistral and Tourbillon Alarm both lose it.", "Delete",
+            aoFechar = { apagar = null },
+        ) {
+            escopo.launch {
+                val ok = withContext(Dispatchers.IO) { Musicas.apagar(ctx, nome) }
+                if (!ok) Toast.makeText(ctx, "Not deleted. An alarm in Tourbillon may be using it.", Toast.LENGTH_LONG).show()
+                recarga++
+            }
+        }
     }
 }
 
@@ -326,15 +325,19 @@ private fun CartaoDeFotos() {
     Column(Modifier.fillMaxWidth().background(Cartao, MaterialTheme.shapes.medium).padding(Medida.dentroCartao)) {
         Text("Photos", color = Texto, style = MaterialTheme.typography.titleMedium)
         Text(
-            "Your gallery photos join the luxury cars on the block screen (${CARROS.size} cars + ${fotos.size} yours). " +
-                "Tap one to remove it.",
+            "Your gallery photos join the luxury cars on the block screen (${CARROS.size} cars + ${fotos.size} yours)." +
+                if (fotos.isEmpty()) "" else " Tap one to remove it.",
             color = Corpo, fontSize = 14.sp,
         )
         Spacer(Modifier.height(8.dp))
         for (linha in fotos.chunked(4)) {
             Row(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
                 for (f in linha) {
-                    Miniatura(f, Modifier.weight(1f).aspectRatio(1f).padding(4.dp).clickable { apagar = f })
+                    Miniatura(
+                        f,
+                        Modifier.weight(1f).aspectRatio(1f).padding(4.dp)
+                            .clickable(onClickLabel = "Remove photo", role = Role.Button) { apagar = f },
+                    )
                 }
                 repeat(4 - linha.size) { Spacer(Modifier.weight(1f)) }
             }
@@ -342,22 +345,26 @@ private fun CartaoDeFotos() {
         TextButton(
             onClick = { escolher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
             enabled = !ocupado,
-        ) { Text(if (ocupado) "Adding…" else "+ Add from gallery", color = DestaqueClaro, fontWeight = FontWeight.Bold) }
+        ) { Text(if (ocupado) "Adding…" else "+ Add from gallery", fontWeight = FontWeight.Bold) }
     }
     apagar?.let { f ->
-        AlertDialog(
-            onDismissRequest = { apagar = null },
-            title = { Text("Remove this photo?") },
-            text = { Text("It leaves the block screen. The original stays in your gallery.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    apagar = null
-                    escopo.launch { withContext(Dispatchers.IO) { Fotos.apagar(f) } }
-                }) { Text("Remove", color = Vermelho) }
-            },
-            dismissButton = { TextButton(onClick = { apagar = null }) { Text("Keep") } },
-        )
+        Confirmar(
+            "Remove this photo?", "It leaves the block screen. The original stays in your gallery.", "Remove",
+            aoFechar = { apagar = null },
+        ) { escopo.launch { withContext(Dispatchers.IO) { Fotos.apagar(f) } } }
     }
+}
+
+/** A pergunta antes de apagar: [botao] fecha e faz; "Keep" ou um toque fora só fecha. */
+@Composable
+private fun Confirmar(titulo: String, texto: String, botao: String, aoFechar: () -> Unit, aoConfirmar: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = aoFechar,
+        title = { Text(titulo) },
+        text = { Text(texto) },
+        confirmButton = { TextButton(onClick = { aoFechar(); aoConfirmar() }) { Text(botao, color = Vermelho) } },
+        dismissButton = { TextButton(onClick = aoFechar) { Text("Keep") } },
+    )
 }
 
 /** Uma foto pequena (lida reduzida, fora da linha principal). */
@@ -372,7 +379,7 @@ private fun Miniatura(f: File, modifier: Modifier) {
     }
     Box(modifier.background(Fundo, MaterialTheme.shapes.small)) {
         imagem?.let {
-            Image(it, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().clip(MaterialTheme.shapes.small))
+            Image(it, "Your photo", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().clip(MaterialTheme.shapes.small))
         }
     }
 }
@@ -410,12 +417,12 @@ private fun CartaoDoCadeado(rodada: Rodada, agora: Long, ligado: Boolean, manha:
         Spacer(Modifier.width(16.dp))
         Column {
             Text("Instagram & YouTube", color = Texto, style = MaterialTheme.typography.titleMedium)
-            Text(linha, color = cor, fontSize = 16.sp)
+            Text(linha, color = Texto, fontSize = 16.sp)
             Text("One leash for both", color = Corpo, fontSize = 14.sp)
             // Na manhã do Tourbillon, só se vê: não há o que pausar nem regra pra mudar aqui (o dono, 11-08)
             if (ligado && manha != null) {
                 val ciclo = if (rodada.bloqueada(agora)) "The block keeps running." else "The ${LIVRE_MS / 60_000} minutes are paused."
-                Text("Tourbillon morning routine. $ciclo", color = DestaqueClaro, fontSize = 14.sp)
+                Text("Tourbillon morning routine. $ciclo", color = Corpo, fontSize = 14.sp)
             }
         }
     }
@@ -434,17 +441,34 @@ private fun Anel(fracao: Float, cor: Color, modifier: Modifier) {
     }
 }
 
+/** Uma seção de permissões; vazia, nem o título aparece. */
+@Composable
+private fun Permissoes(titulo: String, lista: List<Permissao>) {
+    if (lista.isEmpty()) return
+    Spacer(Modifier.height(Medida.antesDeSecao))
+    Text(titulo, color = Apagado, style = MaterialTheme.typography.labelMedium)
+    Spacer(Modifier.height(Medida.rotulo))
+    for (p in lista) LinhaDePermissao(p)
+}
+
 @Composable
 private fun LinhaDePermissao(p: Permissao) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    // Dada, o leitor de tela lê a linha de uma vez; faltando, o botão continua separado
+    Row(
+        Modifier.semantics(mergeDescendants = p.ok) {}.fillMaxWidth().padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Column(Modifier.weight(1f)) {
             Text(p.nome, color = Texto, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             Text(p.pra, color = Corpo, fontSize = 14.sp)
         }
         if (p.ok) {
-            Text("✓", color = Corpo, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text(
+                "✓", color = Corpo, fontSize = 22.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.clearAndSetSemantics { text = AnnotatedString("Allowed") },
+            )
         } else {
-            TextButton(onClick = p.abrir) { Text("Allow", color = DestaqueClaro, fontWeight = FontWeight.Bold) }
+            TextButton(onClick = p.abrir) { Text("Allow", fontWeight = FontWeight.Bold) }
         }
     }
 }
