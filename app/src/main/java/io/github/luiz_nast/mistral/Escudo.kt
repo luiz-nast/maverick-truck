@@ -141,6 +141,10 @@ class Escudo : VpnService() {
     @Volatile
     private var servidoresEm = 0L
 
+    /** O último servidor de DNS que respondeu no lugar do primeiro da lista. */
+    @Volatile
+    private var respondeu: InetAddress? = null
+
     /** O provedor do "DNS particular" da rede de agora (null: nenhum escolhido): com ele, o escudo não vê os sites. */
     @Volatile
     private var dnsParticular: String? = null
@@ -422,8 +426,8 @@ class Escudo : VpnService() {
     }.getOrDefault(Process.INVALID_UID)
 
     /**
-     * A pergunta pro DNS de verdade da rede (por fora do túnel); null se nenhum respondeu a tempo. O que respondeu vai
-     * pra frente da lista; se nenhum da rede respondeu, ela é relida na próxima (a rede pode ter mudado).
+     * A pergunta pro DNS de verdade da rede (por fora do túnel); null se nenhum respondeu a tempo. Se não foi o primeiro
+     * da lista que respondeu, ela é relida na próxima (a rede pode ter mudado), com ele na frente ([ordemDoDns]).
      */
     private fun perguntarLaFora(dns: ByteArray): ByteArray? {
         for (servidor in servidoresDeVerdade()) {
@@ -440,10 +444,9 @@ class Escudo : VpnService() {
             }.getOrNull()
             // A mesma identificação da pergunta: a resposta é dela
             if (resposta != null && resposta.size >= 12 && resposta[0] == dns[0] && resposta[1] == dns[1]) {
-                val lista = servidores
-                if (lista.firstOrNull() != servidor && servidor in lista) {
-                    // O de reserva não passa na frente: ele não conhece os nomes que só a rede local tem
-                    if (servidor.hostAddress in RESERVA) servidoresEm = 0L else servidores = listOf(servidor) + (lista - servidor)
+                if (servidor != servidores.firstOrNull()) {
+                    respondeu = servidor
+                    servidoresEm = 0L
                 }
                 return resposta
             }
@@ -459,7 +462,7 @@ class Escudo : VpnService() {
         val cm = getSystemService(ConnectivityManager::class.java)
         val daRede = runCatching { cm.getLinkProperties(cm.activeNetwork)?.dnsServers.orEmpty() }.getOrDefault(emptyList())
             .filter { it.hostAddress != DNS }
-        servidores = (daRede + RESERVA.mapNotNull { runCatching { InetAddress.getByName(it) }.getOrNull() }).distinct()
+        servidores = ordemDoDns(daRede, RESERVA.map { InetAddress.getByName(it) }, respondeu)
         servidoresEm = agora
         return servidores
     }

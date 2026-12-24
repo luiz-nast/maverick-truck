@@ -134,3 +134,7 @@ fun pacoteUdp(origem: ByteArray, destino: ByteArray, portaOrigem: Int, portaDest
     escrever16(p, 26, if (somaUdp == 0) 0xFFFF else somaUdp)
     return p
 }
+
+/** Os servidores na ordem de perguntar: o da rede que [respondeu] por último, os outros dela e, no fim, os de [reserva] (não conhecem os nomes locais). */
+fun <T> ordemDoDns(daRede: List<T>, reserva: List<T>, respondeu: T?): List<T> =
+    (daRede.filter { it == respondeu } + daRede + reserva).distinct()

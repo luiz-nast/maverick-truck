@@ -139,4 +139,16 @@ class DnsTest {
         while (s ushr 16 != 0L) s = (s and 0xFFFF) + (s ushr 16)
         return (s.inv() and 0xFFFF).toInt()
     }
+
+    @Test
+    fun oServidorDaRedeQueRespondeuVaiPraFrente() {
+        val reserva = listOf("1.1.1.1", "8.8.8.8")
+        assertEquals(listOf("morto", "bom") + reserva, ordemDoDns(listOf("morto", "bom"), reserva, null))
+        assertEquals(listOf("bom", "morto") + reserva, ordemDoDns(listOf("morto", "bom"), reserva, "bom"))
+        // A rede entregou o 8.8.8.8: ele vale como dela
+        assertEquals(listOf("8.8.8.8", "morto", "1.1.1.1"), ordemDoDns(listOf("morto", "8.8.8.8"), reserva, "8.8.8.8"))
+        // O de reserva respondeu, ou é o de outra rede: não passa na frente
+        assertEquals(listOf("morto") + reserva, ordemDoDns(listOf("morto"), reserva, "8.8.8.8"))
+        assertEquals(listOf("novo") + reserva, ordemDoDns(listOf("novo"), reserva, "bom"))
+    }
 }
