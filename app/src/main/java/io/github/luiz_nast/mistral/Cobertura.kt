@@ -147,16 +147,6 @@ class Cobertura(private val ctx: Context, private val aoUsarNavegador: () -> Uni
         }
         foto = ImageView(ctx).apply { scaleType = ImageView.ScaleType.FIT_CENTER } // a foto inteira, não um pedaço ampliado
         raiz.addView(foto, FrameLayout.LayoutParams(-1, -1))
-        // Escurece a foto, mais embaixo e no meio, pro texto ler bem por cima de qualquer imagem
-        raiz.addView(
-            View(ctx).apply {
-                background = GradientDrawable(
-                    GradientDrawable.Orientation.TOP_BOTTOM,
-                    intArrayOf(Color.parseColor("#66000000"), Color.parseColor("#AA000000"), Color.parseColor("#DD000000")),
-                )
-            },
-            FrameLayout.LayoutParams(-1, -1),
-        )
         titulo = TextView(ctx).apply {
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 30f)
             setTextColor(Texto.toArgb())
@@ -173,6 +163,11 @@ class Cobertura(private val ctx: Context, private val aoUsarNavegador: () -> Uni
         // Só no navegador: usar o navegador pra outra coisa (o dono, 10-31: sem isto, depois do limite era difícil usar o Chrome)
         botaoNavegador = botao("Use the browser for something else", cheio = false) { usarONavegador() }.apply { visibility = View.GONE }
         val meio = LinearLayout(ctx).apply {
+            // Escurece a foto, mais embaixo e no meio, pro texto ler bem por cima de qualquer imagem
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(Color.parseColor("#66000000"), Color.parseColor("#AA000000"), Color.parseColor("#DD000000")),
+            )
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setPadding(dp(32), dp(32), dp(32), dp(32))
