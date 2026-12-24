@@ -164,8 +164,9 @@ fun siteEmUso(
  * Instagram) e o próprio navegador pede sozinho: não querem dizer que a pessoa foi pra outro site.
  */
 private val DE_APOIO = listOf(
-    "google.com", "gstatic.com", "googleapis.com", "googleusercontent.com", "ggpht.com", "gvt1.com", "gvt2.com",
-    "doubleclick.net", "googlesyndication.com", "googleadservices.com", "google-analytics.com", "googletagmanager.com",
+    "google.com", "google.com.br", "gstatic.com", "googleapis.com", "googleusercontent.com", "ggpht.com", "gvt1.com", "gvt2.com",
+    "doubleclick.net", "2mdn.net", "googlesyndication.com", "googleadservices.com", "google-analytics.com",
+    "googletagmanager.com",
     "facebook.com", "facebook.net", "fbcdn.net", "fbsbx.com", "whatsapp.net", "samsung.com", "samsungapps.com",
     "mozilla.com", "mozilla.net", "mozilla.org", "brave.com", "bravesoftware.com", "microsoft.com", "bing.com",
 )

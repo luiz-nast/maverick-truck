@@ -101,6 +101,8 @@ class RegrasTest {
         // Pedidos de apoio (anúncio, conta Google) não tiram do site
         assertTrue(deApoio("pagead2.googlesyndication.com"))
         assertTrue(deApoio("accounts.google.com"))
+        assertTrue(deApoio("www.google.com.br"))
+        assertTrue(deApoio("s0.2mdn.net"))
         assertFalse(deApoio("nubank.com.br"))
         // Pediu outro site depois: saiu
         val banco = Consulta(agora - 60_000, chrome)
