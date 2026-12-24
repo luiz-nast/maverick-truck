@@ -47,7 +47,6 @@ class Cobertura(private val ctx: Context, private val aoUsarNavegador: () -> Uni
     private var foto: ImageView? = null
     private var titulo: TextView? = null
     private var linha: TextView? = null
-    private var naTela: Triple<Site, Long, Boolean>? = null // o site, a hora e a manhã que o texto mostra
     private var botaoNavegador: Button? = null
     private var navegadorNaTela: String? = null // o navegador na frente, se o site está nele (não no app)
 
@@ -98,17 +97,16 @@ class Cobertura(private val ctx: Context, private val aoUsarNavegador: () -> Uni
         }
         navegadorNaTela = navegador
         botaoNavegador?.visibility = if (navegador != null) View.VISIBLE else View.GONE
-        // Chamada a cada segundo: o mesmo texto de novo refaria o layout da janela
-        val novo = Triple(site, ate, naManha)
-        if (novo == naTela) return
-        naTela = novo
-        titulo?.text = "${site.nome} is blocked"
-        val hora = "%tR".format(ate)
-        linha?.text = if (naManha) {
-            "Tourbillon's morning routine is on.\nIt opens again when the routine ends."
-        } else {
-            "Your ${LIVRE_MS / 60_000} minutes are up.\nFree again at $hora."
-        }
+        titulo?.escrever("${site.nome} is blocked")
+        linha?.escrever(
+            if (naManha) "Tourbillon's morning routine is on.\nIt opens again when the routine ends."
+            else "Your ${LIVRE_MS / 60_000} minutes are up.\nFree again at ${"%tR".format(ate)}.",
+        )
+    }
+
+    /** [mostrar] roda a cada segundo: o mesmo texto de novo refaria o layout da janela. */
+    private fun TextView.escrever(novo: String) {
+        if (text.toString() != novo) text = novo
     }
 
     /** Tira a tela, se estiver aparecendo; a música para e o volume de antes volta. */
@@ -118,7 +116,6 @@ class Cobertura(private val ctx: Context, private val aoUsarNavegador: () -> Uni
         foto = null
         titulo = null
         linha = null
-        naTela = null
         botaoNavegador = null
         navegadorNaTela = null
         handler.removeCallbacks(trocar)
