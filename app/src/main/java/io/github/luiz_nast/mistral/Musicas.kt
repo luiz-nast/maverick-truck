@@ -31,7 +31,7 @@ object Musicas {
 
     /** Manda o áudio em [origem] (escolhido no celular) pra biblioteca, com o nome do arquivo. Fora da linha principal. */
     fun adicionar(ctx: Context, origem: Uri): Boolean = runCatching {
-        val antes = listar(ctx)?.size ?: return@runCatching false
+        val antes = listar(ctx) ?: return@runCatching false
         val nome = ctx.contentResolver.query(origem, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
             ?.use { if (it.moveToFirst()) it.getString(0) else null } ?: "Sound"
         val destino = base.buildUpon().appendPath("novo").appendPath(nome).build()
@@ -49,7 +49,7 @@ object Musicas {
             throw e
         }
         // O Tourbillon só guarda depois do close, na linha principal dele, e joga fora calado um arquivo vazio ou grande demais
-        val entrou = (1..10).any { Thread.sleep(200); (listar(ctx)?.size ?: 0) > antes }
+        val entrou = (1..10).any { Thread.sleep(200); listar(ctx).orEmpty().any { it !in antes } }
         if (entrou) Log.i(TAG, "Músicas: entrou na biblioteca: $nome") else Log.w(TAG, "Músicas: o Tourbillon não guardou $nome")
         entrou
     }.onFailure { Log.w(TAG, "Músicas: não deu pra adicionar $origem", it) }.getOrDefault(false)
