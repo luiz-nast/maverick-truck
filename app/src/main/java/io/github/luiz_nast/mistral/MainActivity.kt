@@ -460,7 +460,7 @@ private fun LinhaDePermissao(p: Permissao) {
         Modifier.semantics(mergeDescendants = p.ok) {}.fillMaxWidth().padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f)) {
+        Column(Modifier.weight(1f).padding(end = 8.dp)) {
             Text(p.nome, color = Texto, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             Text(p.pra, color = Corpo, fontSize = 14.sp)
         }
