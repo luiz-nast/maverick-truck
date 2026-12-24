@@ -285,14 +285,9 @@ class Cobertura(private val ctx: Context, private val aoUsarNavegador: () -> Uni
                     arquivo?.close()
                     return@post
                 }
-                if (arquivo == null) {
-                    erros++
-                    tocarProximo(nomes)
-                    return@post
-                }
                 val mp = MediaPlayer()
                 val tocou = runCatching {
-                    arquivo.use { mp.setDataSource(it.fileDescriptor) }
+                    checkNotNull(arquivo) { "sem o arquivo" }.use { mp.setDataSource(it.fileDescriptor) }
                     mp.setAudioAttributes(atributos())
                     mp.setOnCompletionListener {
                         // Acabou quase na hora (arquivo quebrado): conta como erro, pra não girar sem parar
