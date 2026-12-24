@@ -2,7 +2,7 @@
 // internet do app, tenta sempre fazer o app ou site cair fora"). Ele faz duas coisas:
 //
 // 1. Conta o uso. A cada segundo de tela ligada, vê qual app está na frente (Uso) e, se é o Instagram ou o YouTube (o
-//    app, ou um navegador no site), soma na rodada do site. Passou de 7 min, o site fica bloqueado 15 min pelo relógio.
+//    app, ou um navegador no site), soma na rodada dos dois. Passou de 7 min, os dois ficam bloqueados 15 min pelo relógio.
 // 2. Ejeta. Enquanto um site está bloqueado e o app dele (ou um navegador no site) está na frente, a tela de bloqueio
 //    aparece por cima (Cobertura), com um botão que vai pra tela inicial. Só sobre o Instagram e o YouTube: nunca sobre
 //    banco, o despertador ou outro app.
@@ -32,6 +32,7 @@ import android.os.ParcelFileDescriptor
 import android.os.PowerManager
 import android.os.Process
 import android.os.SystemClock
+import android.provider.Settings
 import android.system.ErrnoException
 import android.system.Os
 import android.system.OsConstants
@@ -55,8 +56,6 @@ const val TAG = "Mistral"
 class Escudo : VpnService() {
 
     companion object {
-        private const val ACAO_LIGAR = "ligar"
-
         /** O endereço do celular dentro do túnel e o "servidor de DNS" que só existe nele. */
         private const val ENDERECO = "10.215.173.1"
         private const val DNS = "10.215.173.2"
@@ -86,14 +85,17 @@ class Escudo : VpnService() {
         /** Se a leitura do túnel cair, ele é remontado; mais que isto de vezes num minuto, o escudo desiste e avisa. */
         private const val REMONTAGENS_MAX = 5
 
+        /** O Android não montou o túnel: tenta de novo de tanto em tanto tempo, sem limite (sem ele os apps ainda contam). */
+        private const val REMONTAR_MS = 30_000L
+
         /** O escudo está rodando neste processo (o [Estado.ligado] gravado pode dizer "ligado" depois de o app ser morto). */
         @Volatile
         var rodando = false
             private set
 
-        /** Liga o escudo (a permissão da VPN já dada: [VpnService.prepare] devolve null). */
+        /** Liga o escudo; sem a permissão da VPN ([VpnService.prepare]), ele avisa, grava desligado e para. */
         fun ligar(ctx: Context) {
-            ContextCompat.startForegroundService(ctx, Intent(ctx, Escudo::class.java).setAction(ACAO_LIGAR))
+            ContextCompat.startForegroundService(ctx, Intent(ctx, Escudo::class.java))
         }
     }
 
@@ -139,6 +141,10 @@ class Escudo : VpnService() {
     @Volatile
     private var servidoresEm = 0L
 
+    /** O provedor do "DNS particular" da rede de agora (null: nenhum escolhido): com ele, o escudo não vê os sites. */
+    @Volatile
+    private var dnsParticular: String? = null
+
     private val tique = object : Runnable {
         override fun run() {
             avancar()
@@ -166,16 +172,9 @@ class Escudo : VpnService() {
 
     /** A rede mudou (saiu do Wi-Fi pro 4G, por exemplo): os servidores de DNS de verdade são lidos de novo. */
     private val rede = object : ConnectivityManager.NetworkCallback() {
-        override fun onAvailable(network: Network) {
-            servidoresEm = 0L
-        }
-
         override fun onLinkPropertiesChanged(network: Network, linkProperties: LinkProperties) {
             servidoresEm = 0L
-        }
-
-        override fun onLost(network: Network) {
-            servidoresEm = 0L
+            dnsParticular = linkProperties.privateDnsServerName
         }
     }
 
@@ -196,16 +195,10 @@ class Escudo : VpnService() {
         val emPrimeiroPlano = runCatching {
             ServiceCompat.startForeground(this, Notificacoes.ID_ESTADO, Notificacoes.estado(this, "Starting…"), tipo)
         }.onFailure { Log.w(TAG, "Escudo: o Android não deixou ficar em primeiro plano", it) }.isSuccess
-        if (!emPrimeiroPlano) {
-            Estado.ligar(false)
-            Notificacoes.avisarReligar(this)
-            return stopSelf()
-        }
+        if (!emPrimeiroPlano) return cair(desligar = false)
         if (prepare(this) != null) {
             Log.w(TAG, "Escudo: sem a permissão da VPN")
-            Estado.ligar(false)
-            Notificacoes.avisarReligar(this)
-            return parar()
+            return cair(desligar = true)
         }
         // Ligado de novo com ele já de pé: a notificação "Starting…" de cima vai ser trocada já no próximo tique
         ultimoTexto = ""
@@ -313,7 +306,10 @@ class Escudo : VpnService() {
         return etapa
     }
 
-    /** O túnel que só observa o DNS: a única rota é o servidor de DNS de mentira dentro dele. Montado uma vez; só volta se a leitura cair. */
+    /**
+     * O túnel que só observa o DNS: a única rota é o servidor de DNS de mentira dentro dele. Montado uma vez; só volta
+     * se a leitura cair ou se ele não subir.
+     */
     private fun montarTunel() {
         val b = Builder()
             .setSession("Mistral")
@@ -329,13 +325,13 @@ class Escudo : VpnService() {
             .setConfigureIntent(PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE))
         b.addDisallowedApplication(packageName)
         for (pacote in FORA) runCatching { b.addDisallowedApplication(pacote) } // não instalado: nada a tirar
-        val novo = runCatching { b.establish() }.onFailure { Log.w(TAG, "Escudo: o Android não montou o túnel", it) }.getOrNull()
+        val tentativa = runCatching { b.establish() }.onFailure { Log.w(TAG, "Escudo: o Android não montou o túnel", it) }
+        val novo = tentativa.getOrNull()
         if (novo == null) {
-            if (prepare(this) != null) {
-                Estado.ligar(false)
-                Notificacoes.avisarReligar(this)
-                parar()
-            }
+            // null sem erro: a VPN agora é de outro app, e perguntar com o prepare() a derrubaria
+            if (tentativa.isSuccess) return cair(desligar = true)
+            fecharTunel() // o velho já não tem quem leia: aberto, ele engoliria o DNS do celular
+            handler.postDelayed({ if (ligado && tunel == null) montarTunel() }, REMONTAR_MS)
             return
         }
         val velho = tunel
@@ -387,10 +383,8 @@ class Escudo : VpnService() {
         val agora = SystemClock.elapsedRealtime()
         while (remontagens.isNotEmpty() && agora - remontagens.first() > 60_000L) remontagens.removeFirst()
         if (remontagens.size >= REMONTAGENS_MAX) {
-            Log.e(TAG, "Escudo: a leitura do túnel caiu $REMONTAGENS_MAX vezes num minuto, o escudo desliga")
-            Estado.ligar(false)
-            Notificacoes.avisarReligar(this)
-            return parar()
+            Log.e(TAG, "Escudo: a leitura do túnel caiu $REMONTAGENS_MAX vezes num minuto, o escudo para")
+            return cair(desligar = false)
         }
         remontagens.addLast(agora)
         Log.w(TAG, "Escudo: a leitura do túnel caiu, montando de novo")
@@ -475,22 +469,39 @@ class Escudo : VpnService() {
         synchronized(travaDaSaida) { runCatching { saida?.write(pacote) } }
     }
 
-    /** A notificação fixa com a rodada de cada site; no máximo a cada [NOTIFICAR_MS], ou na hora quando um bloqueio começa ou acaba. */
+    /**
+     * A notificação fixa com a rodada, ou com o que falta pro escudo proteger ([oQueFalta]); no máximo a
+     * cada [NOTIFICAR_MS], ou na hora quando um bloqueio começa ou acaba.
+     */
     private fun atualizarNotificacao(agora: Long, rodada: Rodada, etapa: Etapa?, forcar: Boolean) {
         if (!forcar && agora - notificadoEm < NOTIFICAR_MS) return
-        val texto = when {
+        notificadoEm = agora
+        val usoLiberado = Uso.liberado(this)
+        if (!usoLiberado) uso = null // sem a permissão, ele repetiria pra sempre o último app; volta com ela ([avancar])
+        val texto = oQueFalta(usoLiberado, Settings.canDrawOverlays(this), dnsParticular) ?: when {
             etapa != null -> "Tourbillon morning routine · ${etapa.texto}"
             rodada.bloqueada(agora) -> "Instagram & YouTube blocked · ${mmss(rodada.restanteMs(agora))} left"
             else -> "Instagram & YouTube · ${mmss(rodada.usadoMs)} of ${mmss(LIVRE_MS)} used"
         }
         if (texto == ultimoTexto && !forcar) return
         ultimoTexto = texto
-        notificadoEm = agora
         Notificacoes.mostrarEstado(this, texto)
     }
 
-    /** Fecha o túnel e o serviço (o estado ligado ou não já foi gravado por quem chamou). */
-    private fun parar() {
+    /**
+     * O escudo cai: avisa e fecha o serviço. Só grava desligado ([desligar]) se a permissão da VPN sumiu; numa falha
+     * passageira ele continua gravado como ligado, e o reinício do celular ou a tela do app o levantam de novo.
+     */
+    private fun cair(desligar: Boolean) {
+        if (desligar) Estado.ligar(false)
+        Notificacoes.avisarReligar(this)
+        soltar()
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        stopSelf()
+    }
+
+    /** Solta tudo o que o escudo segura: o tique, os avisos do Android, as telas por cima e o túnel. */
+    private fun soltar() {
         handler.removeCallbacks(tique)
         if (ligado) {
             runCatching { unregisterReceiver(tela) }
@@ -500,14 +511,16 @@ class Escudo : VpnService() {
         rodando = false
         cobertura.esconder()
         medidor.esconder()
-        val t = tunel
+        fecharTunel()
+    }
+
+    private fun fecharTunel() {
+        val velho = tunel
         synchronized(travaDaSaida) {
             tunel = null
             saida = null
         }
-        t?.let { runCatching { it.close() } }
-        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
-        stopSelf()
+        velho?.let { runCatching { it.close() } }
     }
 
     /** O Android tirou a VPN: outra VPN ligou, ou ela foi desligada nas Configurações. O escudo cai; a notificação pede pra religar. */
@@ -515,24 +528,12 @@ class Escudo : VpnService() {
         // Chega numa linha de execução do Android: o resto do escudo vive na principal
         handler.post {
             Log.w(TAG, "Escudo: o Android tirou a VPN")
-            Estado.ligar(false)
-            Notificacoes.avisarReligar(this)
-            parar()
+            cair(desligar = true)
         }
     }
 
     override fun onDestroy() {
-        handler.removeCallbacks(tique)
-        if (ligado) {
-            runCatching { unregisterReceiver(tela) }
-            runCatching { getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(rede) }
-        }
-        ligado = false
-        rodando = false
-        cobertura.esconder()
-        medidor.esconder()
-        tunel?.let { runCatching { it.close() } }
-        tunel = null
+        soltar()
         consultas.shutdownNow()
         super.onDestroy()
     }

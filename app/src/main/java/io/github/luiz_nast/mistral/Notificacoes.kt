@@ -1,4 +1,4 @@
-// As notificações: a fixa do escudo (a rodada de cada site, discreta) e o aviso de bloqueio (aparece por cima, uma
+// As notificações: a fixa do escudo (a rodada, discreta) e o aviso de bloqueio (aparece por cima, uma
 // vez quando o bloqueio começa e uma vez a cada abertura do app bloqueado).
 package io.github.luiz_nast.mistral
 
@@ -13,6 +13,14 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
+/** O que impede o escudo ligado de proteger, do pior pro menor, no texto da notificação fixa; null: nada falta. */
+internal fun oQueFalta(usoLiberado: Boolean, podeCobrir: Boolean, dnsParticular: String?): String? = when {
+    !usoLiberado -> "Not protecting: usage access is off. Tap to fix."
+    !podeCobrir -> "Not blocking: cover permission is off. Tap to fix."
+    dnsParticular != null -> "Browsers get through: Private DNS is $dnsParticular. Tap to fix."
+    else -> null
+}
+
 object Notificacoes {
     const val ID_ESTADO = 1
     private const val ID_RELIGAR = 2
@@ -25,7 +33,7 @@ object Notificacoes {
         val nm = ctx.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(
             NotificationChannel(CANAL_ESTADO, "Shield status", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "Time used of each site, while the shield is on"
+                description = "Time used by Instagram and YouTube, while the shield is on"
                 setShowBadge(false)
             },
         )
@@ -70,7 +78,7 @@ object Notificacoes {
         notificar(ctx, ID_BLOQUEIO + site.ordinal, aviso)
     }
 
-    /** O escudo caiu (a VPN foi tirada, ou a permissão dela sumiu): tocar abre o app pra religar. */
+    /** O escudo caiu (a VPN foi tirada, a permissão dela sumiu, ou o Android não o deixou de pé): tocar abre o app pra religar. */
     fun avisarReligar(ctx: Context) {
         val aviso = NotificationCompat.Builder(ctx, CANAL_BLOQUEIO)
             .setSmallIcon(R.drawable.ic_notificacao)
