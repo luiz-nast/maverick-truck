@@ -152,7 +152,7 @@ internal fun dnsParticular(ctx: Context): String? {
     return runCatching { cm.getLinkProperties(cm.activeNetwork)?.privateDnsServerName }.getOrNull()
 }
 
-/** Há uma VPN de pé; com o escudo caído, ela é de outro app. */
+/** A VPN de outro app está de pé. Só vê a que cobre o Mistral: a do próprio escudo e a que o deixa de fora não aparecem. */
 internal fun vpnDePe(ctx: Context): Boolean {
     val cm = ctx.getSystemService(ConnectivityManager::class.java)
     return cm.getNetworkCapabilities(cm.activeNetwork)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true
