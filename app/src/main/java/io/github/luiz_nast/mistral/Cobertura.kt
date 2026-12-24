@@ -138,14 +138,14 @@ class Cobertura(private val ctx: Context, private val aoUsarNavegador: () -> Uni
         }
         foto = ImageView(ctx).apply { scaleType = ImageView.ScaleType.FIT_CENTER } // a foto inteira, não um pedaço ampliado
         raiz.addView(foto, FrameLayout.LayoutParams(-1, -1))
-        fun texto(tamanho: Float, cor: Int) = TextView(ctx).apply {
+        fun texto(tamanho: Float) = TextView(ctx).apply {
             textSize = tamanho
-            setTextColor(cor)
+            setTextColor(Texto.toArgb())
             gravity = Gravity.CENTER
             setShadowLayer(8f, 0f, 2f, Color.BLACK)
         }
-        titulo = texto(30f, Texto.toArgb())
-        linha = texto(18f, Corpo.toArgb()).apply { setPadding(0, dp(16), 0, dp(32)) }
+        titulo = texto(28f).apply { typeface = Typeface.create(Typeface.DEFAULT, 900, false) }
+        linha = texto(18f).apply { setPadding(0, dp(16), 0, dp(32)) }
         // Só no navegador: usar o navegador pra outra coisa (o dono, 10-31: sem isto, depois do limite era difícil usar o Chrome)
         botaoNavegador = botao("Use the browser for something else", cheio = false) { usarONavegador() }.apply { visibility = View.GONE }
         val meio = LinearLayout(ctx).apply {
@@ -160,7 +160,7 @@ class Cobertura(private val ctx: Context, private val aoUsarNavegador: () -> Uni
             addView(titulo)
             addView(linha)
             addView(botao("Leave", cheio = true) { paraOInicio() })
-            addView(botaoNavegador, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(16) })
+            addView(botaoNavegador, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16) })
         }
         raiz.addView(meio, FrameLayout.LayoutParams(-1, -1, Gravity.CENTER))
         foto?.setImageDrawable(abrirFoto(fotos[indice]))
@@ -186,15 +186,15 @@ class Cobertura(private val ctx: Context, private val aoUsarNavegador: () -> Uni
         }
         text = texto
         isAllCaps = false
-        textSize = 16f
-        typeface = Typeface.DEFAULT_BOLD
+        textSize = if (cheio) 16f else 14f
+        typeface = if (cheio) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
         setTextColor(Texto.toArgb())
-        minHeight = dp(56)
+        minHeight = dp(48)
         val fundo = forma(if (cheio) Destaque.toArgb() else Color.TRANSPARENT)
-        if (!cheio) fundo.setStroke(dp(1), Apagado.copy(alpha = 0.6f).toArgb())
+        if (!cheio) fundo.setStroke(dp(1), Apagado.toArgb())
         // A máscara é opaca: com a forma transparente, o toque não apareceria
         background = RippleDrawable(ColorStateList.valueOf(Texto.copy(alpha = 0.25f).toArgb()), fundo, forma(Color.WHITE))
-        setPadding(dp(32), dp(12), dp(32), dp(12))
+        setPadding(dp(16), dp(12), dp(16), dp(12))
         setOnClickListener { aoTocar() }
     }
 
