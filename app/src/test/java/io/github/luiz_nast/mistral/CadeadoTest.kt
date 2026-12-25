@@ -9,36 +9,44 @@ class CadeadoTest {
     private val livre = Rodada(usadoMs = 150_000L)
     private val bloqueada = Rodada(LIVRE_MS, agora + 10 * 60_000L)
 
+    private fun hora(t: Long) = "%tR".format(t)
+
     @Test
     fun desligado() {
-        val off = Quatro(Apagado, 0f, "off", "Shield off")
+        val off = Cadeado(Apagado, 0f, "off", "Off", null)
         assertEquals(off, cadeado(bloqueada, agora, false, null))
         // A etapa da manhã que sobrou na memória não aparece com o escudo desligado
         assertEquals(off, cadeado(livre, agora, false, Etapa.CAMINHADA))
+        assertEquals(off.copy(linha = "Allow \"Usage access\" to turn it on."), cadeado(livre, agora, false, null, "Usage access"))
+        // Ligado sem a permissão: não protege, então também é "Off"
+        assertEquals(off.copy(linha = "Allow \"Usage access\" to turn it on."), cadeado(livre, agora, true, null, "Usage access"))
     }
 
     @Test
-    fun livreMostraOTempoUsado() {
-        assertEquals(Quatro(Corpo, 0f, "0:00", "Free · 0:00 of 7:00 used\n7:00 left"), cadeado(Rodada(), agora, true, null))
-        assertEquals(
-            Quatro(DestaqueClaro, 150f / 420, "2:30", "Free · 2:30 of 7:00 used\n4:30 left"),
-            cadeado(livre, agora, true, null),
-        )
+    fun livreMostraQuantoSobra() {
+        val juntos = "Both apps share the 7 minutes"
+        assertEquals(Cadeado(Texto, 1f, "7:00", "Free", "0:00 of 7:00 used", juntos), cadeado(Rodada(), agora, true, null))
+        assertEquals(Cadeado(Texto, 270f / 420, "4:30", "Free", "2:30 of 7:00 used", juntos), cadeado(livre, agora, true, null))
     }
 
     @Test
     fun bloqueadoMostraQuantoFalta() {
-        assertEquals(Quatro(Vermelho, 10f / 15, "10:00", "Blocked · free in 10:00"), cadeado(bloqueada, agora, true, null))
+        assertEquals(
+            Cadeado(Vermelho, 10f / 15, "10:00", "Blocked", "Free again at ${hora(bloqueada.bloqueadoAte)}", "Both apps share the 7 minutes"),
+            cadeado(bloqueada, agora, true, null),
+        )
     }
 
     @Test
-    fun naManhaALinhaEDaEtapaEOAnelSegueARodada() {
+    fun naManhaOEstadoEDaEtapa() {
+        val pausado = "Morning routine · timer paused"
         assertEquals(
-            Quatro(Apagado, 150f / 420, "2:30", "Instagram free, YouTube locked"),
+            Cadeado(Apagado, 270f / 420, "paused", "YouTube blocked", "Instagram free", pausado),
             cadeado(livre, agora, true, Etapa.CAMINHADA),
         )
+        assertEquals(Cadeado(Apagado, 270f / 420, "paused", "Instagram blocked", "YouTube free", pausado), cadeado(livre, agora, true, Etapa.CAMERA))
         assertEquals(
-            Quatro(Apagado, 10f / 15, "10:00", "Instagram & YouTube locked"),
+            Cadeado(Apagado, 10f / 15, "10:00", "Blocked", null, "Morning routine · block running"),
             cadeado(bloqueada, agora, true, Etapa.CONVERSA),
         )
     }

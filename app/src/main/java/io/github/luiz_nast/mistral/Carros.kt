@@ -8,8 +8,8 @@ package io.github.luiz_nast.mistral
 /** Uma foto do carrossel: o [desenho] (R.drawable) e a [legenda] com o carro, o autor e a licença. */
 data class Carro(val desenho: Int, val legenda: String)
 
-/** Onde ficam os links das licenças e das fontes de cada foto (a tela do app mostra embaixo dos créditos). */
-const val CREDITOS = "Licenses & sources: github.com/luiz-nast/maverick-truck/blob/main/CREDITS.md"
+/** Onde ficam os links das licenças e das fontes de cada foto (a tela do app abre por baixo dos créditos). */
+const val CREDITOS = "https://github.com/luiz-nast/maverick-truck/blob/main/CREDITS.md"
 
 val CARROS = listOf(
     Carro(R.drawable.carro_02, "Rolls-Royce Cullinan · Photo: Tristan Surtel · CC BY-SA 4.0"),
