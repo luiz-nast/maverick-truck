@@ -92,9 +92,9 @@ data class Rodada(val usadoMs: Long = 0L, val bloqueadoAte: Long = 0L) {
  * Instagram fica [livre], na câmera o YouTube, na conversa nenhum. O outro site fica trancado (a tela de bloqueio).
  */
 enum class Etapa(val livre: Site?, val texto: String) {
-    CONVERSA(null, "Instagram & YouTube locked"),
-    CAMINHADA(Site.INSTAGRAM, "Instagram free, YouTube locked"),
-    CAMERA(Site.YOUTUBE, "YouTube free, Instagram locked"),
+    CONVERSA(null, "Instagram & YouTube blocked"),
+    CAMINHADA(Site.INSTAGRAM, "Instagram free, YouTube blocked"),
+    CAMERA(Site.YOUTUBE, "YouTube free, Instagram blocked"),
 }
 
 /** O "vale até" do Tourbillon mais longe que isto no futuro é erro ou relógio mexido: não vale. */

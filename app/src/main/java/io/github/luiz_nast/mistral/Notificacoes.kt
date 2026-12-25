@@ -30,8 +30,8 @@ object Notificacoes {
     fun criarCanais(ctx: Context) {
         val nm = ctx.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(
-            NotificationChannel(CANAL_ESTADO, "Shield status", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "Time used by Instagram and YouTube, while the shield is on"
+            NotificationChannel(CANAL_ESTADO, "Status", NotificationManager.IMPORTANCE_LOW).apply {
+                description = "Time used by Instagram and YouTube, while Mistral is on"
                 setShowBadge(false)
             },
         )
