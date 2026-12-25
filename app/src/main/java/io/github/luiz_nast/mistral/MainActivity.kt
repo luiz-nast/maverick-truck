@@ -52,6 +52,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -454,7 +455,7 @@ private fun CartaoDoCadeado(c: Cadeado) {
         Modifier.fillMaxWidth().background(Cartao, MaterialTheme.shapes.medium).padding(Medida.dentroCartao),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(84.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(84.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.5f)), contentAlignment = Alignment.Center) { // cresce com a letra, para o tempo não cobrir o anel
             Anel(c.fracao, c.cor, Modifier.fillMaxSize())
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 val tempo = c.centro.first().isDigit()
