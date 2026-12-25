@@ -2,8 +2,8 @@
 // lá de verdade, não só cortar a internet por baixo. É o que o Maverick do computador faz (a "Cover"). Usa a permissão
 // "Aparecer sobre outros apps" (SYSTEM_ALERT_WINDOW), que é diferente de acessibilidade: o Nubank não implica com ela.
 //
-// No fundo, um carrossel: os carros muito luxuosos (CARROS) e as fotos que o dono pôs da galeria (Fotos), só a imagem,
-// sem texto embaixo. Por cima, o aviso e o botão que leva pra tela inicial. Enquanto ela está na tela, toca uma música
+// No meio, um carrossel: os carros muito luxuosos (CARROS) e as fotos que o dono pôs da galeria (Fotos), só a imagem,
+// sem texto embaixo. Fora da foto, o aviso e o botão que leva pra tela inicial. Enquanto ela está na tela, toca uma música
 // aleatória da biblioteca dividida com o Tourbillon Alarm (Musicas), começando em 35% do volume de mídia, e outra
 // quando acaba; o volume de antes volta quando a tela some, se a pessoa não mexeu (o dono, 10-31).
 package io.github.luiz_nast.mistral
@@ -11,6 +11,7 @@ package io.github.luiz_nast.mistral
 import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
+import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.Typeface
@@ -35,6 +36,7 @@ import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import java.io.File
 import kotlin.concurrent.thread
@@ -47,6 +49,7 @@ class Cobertura(private val ctx: Context, private val aoUsarNavegador: () -> Uni
     private var foto: ImageView? = null
     private var titulo: TextView? = null
     private var linha: TextView? = null
+    private var hora: TextView? = null
     private var botaoNavegador: Button? = null
     private var navegadorNaTela: String? = null // o navegador na frente, se o site está nele (não no app)
 
@@ -99,9 +102,9 @@ class Cobertura(private val ctx: Context, private val aoUsarNavegador: () -> Uni
         botaoNavegador?.visibility = if (navegador != null) View.VISIBLE else View.GONE
         titulo?.escrever("${site.nome} is blocked")
         linha?.escrever(
-            if (naManha) "Tourbillon's morning routine is on.\nIt opens again when it ends."
-            else "Your ${LIVRE_MS / 60_000} minutes are up.\nFree again at ${"%tR".format(ate)}.",
+            if (naManha) "Tourbillon's morning routine is on." else "Your ${LIVRE_MS / 60_000} minutes are up.",
         )
+        hora?.escrever(if (naManha) "Free again when the routine ends." else "Free again at ${"%tR".format(ate)}")
     }
 
     /** [mostrar] roda a cada segundo: o mesmo texto de novo refaria o layout da janela. */
@@ -116,6 +119,7 @@ class Cobertura(private val ctx: Context, private val aoUsarNavegador: () -> Uni
         foto = null
         titulo = null
         linha = null
+        hora = null
         botaoNavegador = null
         navegadorNaTela = null
         handler.removeCallbacks(trocar)
@@ -132,37 +136,58 @@ class Cobertura(private val ctx: Context, private val aoUsarNavegador: () -> Uni
         Fotos.carregar(ctx)
         fotos = (CARROS.map { it.desenho } + Fotos.lista.value).shuffled()
         indice = 0
-        val raiz = FrameLayout(ctx).apply {
-            setBackgroundColor(Color.BLACK)
-            isClickable = true // consome os toques: nada passa pro app atrás
+        foto = ImageView(ctx).apply {
+            adjustViewBounds = true // a foto inteira, na largura toda; sem caber, encolhe
         }
-        foto = ImageView(ctx).apply { scaleType = ImageView.ScaleType.FIT_CENTER } // a foto inteira, não um pedaço ampliado
-        raiz.addView(foto, FrameLayout.LayoutParams(-1, -1))
-        fun texto(tamanho: Float) = TextView(ctx).apply {
+        val quadro = FrameLayout(ctx).apply { addView(foto, FrameLayout.LayoutParams(-1, -2)) }
+        fun texto(tamanho: Float, peso: Int) = TextView(ctx).apply {
             textSize = tamanho
+            typeface = Typeface.create(Typeface.DEFAULT, peso, false)
             setTextColor(Texto.toArgb())
             gravity = Gravity.CENTER
-            setShadowLayer(8f, 0f, 2f, Color.BLACK)
         }
-        titulo = texto(28f).apply { typeface = Typeface.create(Typeface.DEFAULT, 900, false) }
-        linha = texto(18f).apply { setPadding(0, dp(16), 0, dp(32)) }
+        titulo = texto(28f, 900)
+        linha = texto(16f, 400).apply { setPadding(0, dp(8), 0, 0) }
+        hora = texto(22f, 700)
         // Só no navegador: usar o navegador pra outra coisa (o dono, 10-31: sem isto, depois do limite era difícil usar o Chrome)
         botaoNavegador = botao("Use the browser for something else", cheio = false) { usarONavegador() }.apply { visibility = View.GONE }
-        val meio = LinearLayout(ctx).apply {
-            // Escurece a foto, mais embaixo e no meio, pro texto ler bem por cima de qualquer imagem
-            background = GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(Color.parseColor("#66000000"), Color.parseColor("#AA000000"), Color.parseColor("#DD000000")),
-            )
+        val coluna = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding(dp(32), dp(32), dp(32), dp(32))
             addView(titulo)
             addView(linha)
-            addView(botao("Leave", cheio = true) { paraOInicio() }, LinearLayout.LayoutParams(dp(320), -2))
-            addView(botaoNavegador, LinearLayout.LayoutParams(dp(320), -2).apply { topMargin = dp(16) })
+            addView(hora)
+            addView(botao("Leave", cheio = true) { paraOInicio() }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(24) })
+            addView(botaoNavegador, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16) })
         }
-        raiz.addView(meio, FrameLayout.LayoutParams(-1, -1, Gravity.CENTER))
+        val rolagem = ScrollView(ctx).apply { addView(coluna) } // deitado com letra enorme, a coluna não cabe
+        val tela = LinearLayout(ctx).apply {
+            addView(quadro)
+            addView(rolagem)
+        }
+        // Em pé, uma coluna no centro; deitado, a foto na metade esquerda e o resto na direita. Nada por cima da foto
+        fun arrumar(c: Configuration) {
+            val deitada = c.orientation == Configuration.ORIENTATION_LANDSCAPE
+            val largura = if (deitada) c.screenWidthDp / 2 else c.screenWidthDp
+            tela.orientation = if (deitada) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
+            tela.gravity = Gravity.CENTER
+            tela.layoutParams = FrameLayout.LayoutParams(-1, if (deitada) -1 else -2, Gravity.CENTER)
+            quadro.layoutParams = if (deitada) LinearLayout.LayoutParams(0, -1, 1f) else LinearLayout.LayoutParams(-1, -2, 1f)
+            rolagem.layoutParams = if (deitada) LinearLayout.LayoutParams(0, -2, 1f) else LinearLayout.LayoutParams(-1, -2)
+            // Em pé, o quadro tem a altura do carro mais alto (4:3) e a foto encosta embaixo: os botões não pulam a cada troca
+            quadro.minimumHeight = if (deitada) 0 else dp(largura * 3 / 4)
+            (foto?.layoutParams as FrameLayout.LayoutParams).gravity = if (deitada) Gravity.CENTER else Gravity.BOTTOM
+            val lado = dp(maxOf(20, (largura - 360) / 2))
+            coluna.setPadding(lado, if (deitada) 0 else dp(24), lado, 0)
+        }
+        val raiz = object : FrameLayout(ctx) {
+            override fun onConfigurationChanged(c: Configuration) = arrumar(c)
+        }.apply {
+            setBackgroundColor(Color.BLACK)
+            isClickable = true // consome os toques: nada passa pro app atrás
+            setPadding(0, dp(40), 0, dp(40)) // a foto não entra embaixo das barras do sistema
+            addView(tela)
+        }
+        arrumar(ctx.resources.configuration)
         foto?.setImageDrawable(abrirFoto(fotos[indice]))
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
@@ -187,14 +212,15 @@ class Cobertura(private val ctx: Context, private val aoUsarNavegador: () -> Uni
         text = texto
         isAllCaps = false
         textSize = if (cheio) 16f else 14f
-        typeface = if (cheio) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+        typeface = Typeface.create(Typeface.DEFAULT, if (cheio) 700 else 500, false)
+        maxLines = 2
         setTextColor(Texto.toArgb())
         minHeight = dp(48)
         val fundo = forma(if (cheio) Destaque.toArgb() else Color.TRANSPARENT)
         if (!cheio) fundo.setStroke(dp(1), Apagado.toArgb())
         // A máscara é opaca: com a forma transparente, o toque não apareceria
         background = RippleDrawable(ColorStateList.valueOf(Texto.copy(alpha = 0.25f).toArgb()), fundo, forma(Color.WHITE))
-        setPadding(dp(8), dp(12), dp(8), dp(12))
+        setPadding(dp(24), dp(12), dp(24), dp(12))
         setOnClickListener { aoTocar() }
     }
 
