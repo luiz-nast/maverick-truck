@@ -53,12 +53,12 @@ class RegrasTest {
     }
 
     @Test
-    fun foraDosDoisOTempoVoltaUmSegundoACadaTres() {
+    fun foraDosDoisOTempoVoltaUmSegundoACadaCinco() {
         val usou3min = Rodada(usadoMs = 3 * 60_000L)
         var r = usou3min
-        repeat(3) { r = decidir(r, null, null, 1_000_000L + it * 1_000, 1_000).first }
-        assertEquals(3 * 60_000L - 999, r.usadoMs) // 3 s fora, 1 s de volta
-        assertEquals("9 min fora devolvem os 3", Rodada(), usou3min.descansar(9 * 60_000L))
+        repeat(5) { r = decidir(r, null, null, 1_000_000L + it * 1_000, 1_000).first }
+        assertEquals(3 * 60_000L - 1_000, r.usadoMs) // 5 s fora, 1 s de volta
+        assertEquals("15 min fora devolvem os 3", Rodada(), usou3min.descansar(15 * 60_000L))
         assertEquals("nunca mais que os 7 min", Rodada(), usou3min.descansar(3_600_000L))
         assertEquals("relógio atrasado não tira", usou3min, usou3min.descansar(-60_000L))
         val bloqueada = Rodada(LIVRE_MS, 2_000_000L)

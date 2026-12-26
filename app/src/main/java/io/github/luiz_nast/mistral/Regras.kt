@@ -13,8 +13,8 @@ const val LIVRE_MS = 7 * 60_000L
 /** O bloqueio depois da rodada, pelo relógio: conta com o celular no bolso também. */
 const val BLOQUEIO_MS = 15 * 60_000L
 
-/** Fora dos dois, cada 3 s devolvem 1 s do uso liberado (o dono, 12-25). */
-const val DEVOLVE_1_A_CADA = 3
+/** Fora dos dois, cada 5 s devolvem 1 s do uso liberado (o dono, 12-26). */
+const val DEVOLVE_1_A_CADA = 5
 
 /** Um tique de uso vale no máximo isto: o celular dormindo no meio não vira minutos de uso. */
 const val TIQUE_MAX_MS = 2_000L
