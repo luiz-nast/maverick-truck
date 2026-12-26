@@ -157,7 +157,7 @@ Most app blockers watch the screen through an accessibility service and press Ho
 | `Notificacoes.kt` | The ongoing status notification (the time used, or what is missing: `oQueFalta`, tested) and the "blocked" heads-up |
 | `MainActivity.kt` | The screen: the shared "Instagram & YouTube" ring, Turn on (there is no off switch), permissions, the Private DNS warning |
 | `Cobertura.kt` | The full-screen cover shown over a blocked app while it is in front (`SYSTEM_ALERT_WINDOW`); never over a bank |
-| `Carros.kt` | The car photos of the cover's carousel (`res/drawable-nodpi/carro_XX.jpg`) and their on-screen credit lines |
+| `Carros.kt` | The car photos of the cover's carousel (`res/drawable-nodpi/carro_XX.webp`) and their on-screen credit lines |
 | `Musicas.kt` | The music library shared with Tourbillon Alarm (list, open, add, delete through its `FonteDeSons` provider, signature permission), `volumeDaMusica` (35%) and `sortearSom` (random, never the same song twice in a row) |
 | `Manha.kt` | Reads Tourbillon's morning stage (`etapa`, `valeAte`) from its provider, off the main thread |
 | `Fotos.kt` | Your gallery photos for the carousel: picked with the system photo picker (no gallery permission), copied into the app at screen size |
