@@ -53,6 +53,20 @@ class RegrasTest {
     }
 
     @Test
+    fun foraDosDoisOTempoVoltaUmSegundoACadaTres() {
+        val usou3min = Rodada(usadoMs = 3 * 60_000L)
+        var r = usou3min
+        repeat(3) { r = decidir(r, null, null, 1_000_000L + it * 1_000, 1_000).first }
+        assertEquals(3 * 60_000L - 999, r.usadoMs) // 3 s fora, 1 s de volta
+        assertEquals("9 min fora devolvem os 3", Rodada(), usou3min.descansar(9 * 60_000L))
+        assertEquals("nunca mais que os 7 min", Rodada(), usou3min.descansar(3_600_000L))
+        assertEquals("relógio atrasado não tira", usou3min, usou3min.descansar(-60_000L))
+        val bloqueada = Rodada(LIVRE_MS, 2_000_000L)
+        assertEquals("o bloqueio não encurta", bloqueada, decidir(bloqueada, null, null, 1_500_000L, 60_000).first)
+        assertEquals("de manhã fica parado", usou3min, decidir(usou3min, null, Etapa.CONVERSA, 1_000_000L, 1_000).first)
+    }
+
+    @Test
     fun oCelularDormindoNaoViraUso() {
         val r = Rodada().avancar(10_000, 5 * 60_000)
         assertEquals(TIQUE_MAX_MS, r.usadoMs)

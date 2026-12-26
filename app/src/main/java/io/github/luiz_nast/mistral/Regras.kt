@@ -13,6 +13,9 @@ const val LIVRE_MS = 7 * 60_000L
 /** O bloqueio depois da rodada, pelo relógio: conta com o celular no bolso também. */
 const val BLOQUEIO_MS = 15 * 60_000L
 
+/** Fora dos dois, cada 3 s devolvem 1 s do uso liberado (o dono, 12-25). */
+const val DEVOLVE_1_A_CADA = 3
+
 /** Um tique de uso vale no máximo isto: o celular dormindo no meio não vira minutos de uso. */
 const val TIQUE_MAX_MS = 2_000L
 
@@ -85,6 +88,10 @@ data class Rodada(val usadoMs: Long = 0L, val bloqueadoAte: Long = 0L) {
         val usado = usadoMs + emUsoMs.coerceIn(0L, TIQUE_MAX_MS)
         return if (usado >= LIVRE_MS) Rodada(LIVRE_MS, agora + BLOQUEIO_MS) else copy(usadoMs = usado)
     }
+
+    /** A rodada depois de [foraMs] sem Instagram nem YouTube: o uso volta aos poucos ([DEVOLVE_1_A_CADA]). Um bloqueio não encurta. */
+    fun descansar(foraMs: Long): Rodada =
+        if (bloqueadoAte != 0L) this else copy(usadoMs = (usadoMs - foraMs.coerceAtLeast(0) / DEVOLVE_1_A_CADA).coerceAtLeast(0))
 }
 
 /**
@@ -111,11 +118,13 @@ fun etapaQueVale(nome: String?, valeAte: Long, agora: Long): Etapa? {
 
 /**
  * Um tique das regras: a rodada [antes] depois de [passou] ms com [emUso] na frente, e o site a ejetar (null: nenhum).
- * Na manhã do Tourbillon ([etapa]) o uso não conta (o ciclo segue de onde estava quando ela acaba) e todo site menos o
+ * Sem nenhum dos dois na frente, o uso volta aos poucos ([Rodada.descansar]).
+ * Na manhã do Tourbillon ([etapa]) o uso não conta nem volta (o ciclo segue de onde estava quando ela acaba) e todo site menos o
  * livre dela é ejetado; fora dela, só com a rodada bloqueada.
  */
 fun decidir(antes: Rodada, emUso: Site?, etapa: Etapa?, agora: Long, passou: Long): Pair<Rodada, Site?> {
-    val depois = antes.avancar(agora, if (emUso != null && etapa == null) passou else 0L)
+    val rodada = if (emUso == null && etapa == null) antes.descansar(passou) else antes
+    val depois = rodada.avancar(agora, if (emUso != null && etapa == null) passou else 0L)
     val ejetar = emUso?.takeIf { if (etapa != null) it != etapa.livre else depois.bloqueada(agora) }
     return depois to ejetar
 }

@@ -34,8 +34,8 @@ stateDiagram-v2
 |---|---|
 | Instagram or YouTube app on screen | Yes, 1 s per second |
 | instagram.com or youtube.com open in a browser on screen | Yes (see "How a site is noticed") |
-| The app open but the screen off | No |
-| Any other app on screen | No |
+| The app open but the screen off | No, and it gives time back |
+| Any other app on screen | No: every 3 s away give 1 s back, up to the full 7 min |
 | The phone in your pocket during a block | The block keeps running: it is by the clock |
 
 When a round runs out, a full-screen cover drops over the blocked app with "Instagram is blocked" and "Free again at 14:32" and a **Leave** button that goes Home (`Cobertura`, the "Display over other apps" permission — not an accessibility service, so banks do not flag it). The cover appears only over the Instagram and YouTube apps and a browser on those sites, never over a bank or any other app. A notice also drops from the top. A quiet ongoing notification keeps the score: `Instagram & YouTube · 3:12 of 7:00 used`.
@@ -168,7 +168,7 @@ Code and comments are in Portuguese, like the sibling projects; everything on sc
 
 ## Design decisions
 
-- **Usage-based, then clock-based.** The 7 minutes are of real use, so an idle phone does not burn them, and the 15 minutes are by the clock, so a block cannot be waited out with the screen off any faster. It matches Maverick on the desktop.
+- **Usage-based, then clock-based.** The 7 minutes are of real use, so an idle phone does not burn them, and time away from both apps refills them, 1 s for every 3 s (`Rodada.descansar`; not in a block, nor in the morning routine). And the 15 minutes are by the clock, so a block cannot be waited out with the screen off any faster. It matches Maverick on the desktop.
 - **One leash for both (owner, 2026-10-31).** The 7 minutes are Instagram and YouTube together, and the block covers both, so a blocked Instagram cannot be dodged by opening YouTube.
 - **Eject, do not cut.** Cutting the network left the already-loaded feed scrolling and never took you off the screen, so it did not feel like a block. A cover over the app does. The DNS tunnel stays only as a sensor, to tell when a browser is on a blocked site; it forwards every question untouched, so it cannot slow a download or break an app that is not ruled.
 

@@ -119,6 +119,7 @@ class Escudo : VpnService() {
     private var ultimoNaFrente: String? = null
     private var naFrenteDesde = 0L // desde quando [ultimoNaFrente] está na frente sem parar
     private var ultimoTique = 0L
+    private var apagadaEm = 0L // elapsedRealtime da tela apagada; 0: acesa
     private var gravadoEm = 0L
     private var notificadoEm = 0L
     private var ultimoTexto = ""
@@ -148,7 +149,7 @@ class Escudo : VpnService() {
         }
     }
 
-    /** Tela apagada: o uso para de contar (e o bloqueio segue pelo relógio); a tela por cima some. Acesa: volta a contar. */
+    /** Tela apagada: o uso para de contar (e o bloqueio segue pelo relógio); a tela por cima some. Acesa: devolve o tempo apagado e volta a contar. */
     private val tela = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {
             handler.removeCallbacks(tique)
@@ -156,7 +157,12 @@ class Escudo : VpnService() {
                 avancar()
                 cobertura.esconder()
                 medidor.esconder()
+                apagadaEm = SystemClock.elapsedRealtime()
             } else {
+                if (apagadaEm != 0L && Estado.manha.value == null) {
+                    Estado.atualizar(Estado.rodada.value.descansar(SystemClock.elapsedRealtime() - apagadaEm), gravar = false)
+                }
+                apagadaEm = 0L
                 navegadores = Uso.navegadores(this@Escudo)
                 handler.post(tique)
             }

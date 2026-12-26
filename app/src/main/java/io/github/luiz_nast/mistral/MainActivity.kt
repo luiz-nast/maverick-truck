@@ -205,7 +205,7 @@ private fun Tela(onLigar: () -> Unit) {
     ) {
         Text("Mistral", color = Texto, style = MaterialTheme.typography.headlineMedium)
         Text(
-            "Instagram and YouTube, app and site: ${LIVRE_MS / 60_000}\u00a0minutes of use, then ${BLOQUEIO_MS / 60_000}\u00a0minutes blocked.",
+            "Instagram and YouTube, app and site: ${LIVRE_MS / 60_000}\u00a0minutes of use, then ${BLOQUEIO_MS / 60_000}\u00a0minutes blocked. Every $DEVOLVE_1_A_CADA\u00a0seconds away give 1\u00a0second back.",
             color = Corpo,
         )
         Spacer(Modifier.height(20.dp))
