@@ -128,7 +128,7 @@ class Escudo : VpnService() {
 
     /** A última resposta do Tourbillon ([Atividade.ler]), lida fora da linha principal; null: nenhuma (falha fechada). */
     @Volatile
-    private var resposta: Pair<String?, Long>? = null
+    private var respostaDoTourbillon: Pair<String?, Long>? = null
     @Volatile
     private var lendoAtividade = false
     private var atividadeLidaEm = 0L // elapsedRealtime: o relógio de parede mexido não para as perguntas
@@ -164,7 +164,7 @@ class Escudo : VpnService() {
                     Estado.atualizar(Estado.rodada.value.descansar(SystemClock.elapsedRealtime() - apagadaEm), gravar = false)
                 }
                 apagadaEm = 0L
-                navegadores = NaFrente.navegadores(this@Escudo)
+                navegadores = NaFrente.navegadoresInstalados(this@Escudo)
                 handler.post(tique)
             }
             ultimoTique = 0L
@@ -208,7 +208,7 @@ class Escudo : VpnService() {
             rodando = true
             Estado.ligar(true)
             Notificacoes.tirarReligar(this) // antes do túnel: se ele falhar agora, o aviso novo fica
-            navegadores = NaFrente.navegadores(this)
+            navegadores = NaFrente.navegadoresInstalados(this)
             registerReceiver(tela, IntentFilter(Intent.ACTION_SCREEN_ON).apply { addAction(Intent.ACTION_SCREEN_OFF) })
             runCatching { getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(rede) }
             ultimoTique = 0L
@@ -228,7 +228,7 @@ class Escudo : VpnService() {
         val agora = System.currentTimeMillis()
         val passou = if (ultimoTique == 0L) 0L else agora - ultimoTique
         ultimoTique = agora
-        if (leitorDaFrente == null && NaFrente.liberado(this)) leitorDaFrente = NaFrente(this)
+        if (leitorDaFrente == null && NaFrente.temAcessoAoUso(this)) leitorDaFrente = NaFrente(this)
         val naFrente = if (telaLigada()) leitorDaFrente?.naFrente() else null
         if (naFrente != ultimoNaFrente) {
             ultimoNaFrente = naFrente
@@ -275,12 +275,12 @@ class Escudo : VpnService() {
             atividadeLidaEm = relogio
             runCatching {
                 consultas.execute {
-                    resposta = Atividade.ler(this@Escudo)
+                    respostaDoTourbillon = Atividade.ler(this@Escudo)
                     lendoAtividade = false
                 }
             }.onFailure { lendoAtividade = false }
         }
-        val etapa = resposta?.let { (nome, valeAte) -> etapaQueVale(nome, valeAte, agora) }
+        val etapa = respostaDoTourbillon?.let { (nome, valeAte) -> etapaQueVale(nome, valeAte, agora) }
         if (etapa != Estado.atividade.value) {
             Log.i(TAG, "Escudo: atividade do Tourbillon: ${etapa?.let { "$it (${it.texto})" } ?: "acabou, as regras de sempre"}")
             Estado.atividade.value = etapa
@@ -451,9 +451,9 @@ class Escudo : VpnService() {
     private fun atualizarNotificacao(agora: Long, rodada: Rodada, etapa: Etapa?, forcar: Boolean) {
         if (!forcar && agora - notificadoEm < NOTIFICAR_MS) return
         notificadoEm = agora
-        val usoLiberado = NaFrente.liberado(this)
-        if (!usoLiberado) leitorDaFrente = null // sem a permissão, ele repetiria pra sempre o último app; volta com ela ([avancar])
-        val texto = oQueFalta(usoLiberado, Settings.canDrawOverlays(this), dnsParticular(this), temTunel = tunel != null) ?: when {
+        val temAcessoAoUso = NaFrente.temAcessoAoUso(this)
+        if (!temAcessoAoUso) leitorDaFrente = null // sem a permissão, ele repetiria pra sempre o último app; volta com ela ([avancar])
+        val texto = oQueFalta(temAcessoAoUso, Settings.canDrawOverlays(this), dnsParticular(this), temTunel = tunel != null) ?: when {
             etapa != null -> "Tourbillon activity · ${etapa.texto}"
             rodada.bloqueada(agora) -> "Instagram & YouTube blocked · ${mmss(rodada.restanteMs(agora))} left"
             else -> "Instagram & YouTube · ${mmss(rodada.usadoMs)} of ${mmss(LIVRE_MS)} used"
