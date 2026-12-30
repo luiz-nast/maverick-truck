@@ -42,7 +42,7 @@ When a round runs out, a full-screen cover drops over the blocked app with "Inst
 
 ### Tourbillon activity
 
-While [Tourbillon](https://github.com/luiz-nast/tourbillon)'s activity runs, its stage rules both sites (`Manha.kt`, read every 5 s from its `content://com.implacavel.alarme.modo` provider, same signature permission as the music library):
+While [Tourbillon](https://github.com/luiz-nast/tourbillon)'s activity runs, its stage rules both sites (`Atividade.kt`, read every 5 s from its `content://com.implacavel.alarme.modo` provider, same signature permission as the music library):
 
 | Stage | Instagram | YouTube |
 |---|---|---|
@@ -147,11 +147,11 @@ Most app blockers watch the screen through an accessibility service and press Ho
 
 | File | What it does |
 |---|---|
-| `Regras.kt` | Pure rules, tested: the two sites (`Site`: packages, ruled domains), `siteDoDominio`, the round (`Rodada.avancar`, `LIVRE_MS` = 7 min, `BLOQUEIO_MS` = 15 min), `siteEmUso`, the morning stages (`Etapa`, `etapaQueVale`, `decidir`), the usage of the day (`UsoDoDia`, `siteVisivel`, `somarUso`, `podarUso`) |
+| `Regras.kt` | Pure rules, tested: the two sites (`Site`: packages, ruled domains), `siteDoDominio`, the round (`Rodada.avancar`, `LIVRE_MS` = 7 min, `BLOQUEIO_MS` = 15 min), `siteEmUso`, the activity stages (`Etapa`, `etapaQueVale`, `decidir`), the usage of the day (`UsoDoDia`, `siteVisivel`, `somarUso`, `podarUso`) |
 | `Pedidos.kt` | Who asked the DNS for what, kept per app; pure, tested (`PedidosTest`) |
 | `Dns.kt` | Pure packet work, tested: read a DNS question from an IPv4/UDP packet (`lerPerguntaDns`), the question name, the 10 s TTL rewrite (`encurtarTtl`), build an IPv4/UDP packet with both checksums |
 | `Escudo.kt` | The `VpnService`: the 1 s tick (usage, rounds, notices, the cover), the DNS-only tunnel (never blocks; rebuilt only if its reader dies or it does not come up), the reader thread (`Os.poll`), forwarding to the real DNS through protected sockets (re-read on every network change), who asked (`getConnectionOwnerUid`) |
-| `Uso.kt` | Which app is on screen (`UsageStatsManager.queryEvents`; the rule, `naFrenteDepois`, is tested), whether usage access is granted, which apps are browsers |
+| `NaFrente.kt` | Which app is on screen (`UsageStatsManager.queryEvents`; the rule, `naFrenteDepois`, is tested), whether usage access is granted, which apps are browsers |
 | `Estado.kt` | What is saved on the phone: on/off, the single shared round (Instagram + YouTube) and the usage of the day; the screen reads it as `StateFlow` |
 | `FonteDoUso.kt` | The read-only provider that opens the usage of the day (`/dias`) and the last use of the phone (`/celular`) to Chiron, behind the signature permission `USO` |
 | `Notificacoes.kt` | The ongoing status notification (the time used, or what is missing: `oQueFalta`, tested) and the "blocked" heads-up |
@@ -159,7 +159,7 @@ Most app blockers watch the screen through an accessibility service and press Ho
 | `Cobertura.kt` | The full-screen cover shown over a blocked app while it is in front (`SYSTEM_ALERT_WINDOW`); never over a bank |
 | `Carros.kt` | The car photos of the cover's carousel (`res/drawable-nodpi/carro_XX.webp`) and their on-screen credit lines |
 | `Musicas.kt` | The music library shared with Tourbillon (list, open, add, delete through its `FonteDeSons` provider, signature permission), `volumeDaMusica` (35%) and `sortearSom` (random, never the same song twice in a row) |
-| `Manha.kt` | Reads Tourbillon's morning stage (`etapa`, `valeAte`) from its provider, off the main thread |
+| `Atividade.kt` | Reads Tourbillon's activity stage (`etapa`, `valeAte`) from its provider, off the main thread |
 | `Fotos.kt` | Your gallery photos for the carousel: picked with the system photo picker (no gallery permission), copied into the app at screen size |
 | `Medidor.kt` | The small floating pill (same permission) with "used / 7:00", shown while Instagram or YouTube is in front and still free; drag it anywhere and it remembers the spot; like the desktop Maverick's counter; never over a bank |
 | `BootReceiver.kt` | Brings the shield back after a reboot or an app update |

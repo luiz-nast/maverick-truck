@@ -82,7 +82,7 @@
             </intent-filter>
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Local DNS filter that limits Instagram and YouTube to 7 minutes of use, then 15 minutes blocked" />
+                android:value="Local DNS watcher that limits Instagram and YouTube to 7 minutes of use, then 15 minutes blocked" />
         </service>
 
         <!-- O uso do dia e o último uso do celular, só leitura, só para o Chiron (mesma chave): FonteDoUso.kt -->

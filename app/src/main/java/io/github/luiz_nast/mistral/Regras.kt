@@ -1,5 +1,5 @@
 // As regras do Mistral, puras (sem Android), com testes em RegrasTest: os sites regrados, a rodada dos dois
-// (7 min de uso, depois 15 min bloqueado pelo relógio), quando um momento conta como uso e o que a manhã do Tourbillon muda.
+// (7 min de uso, depois 15 min bloqueado pelo relógio), quando um momento conta como uso e o que a atividade do Tourbillon muda.
 // A conta do uso do dia por app (para o Chiron) também mora aqui, com testes em UsoTest.
 package io.github.luiz_nast.mistral
 
@@ -95,7 +95,7 @@ data class Rodada(val usadoMs: Long = 0L, val bloqueadoAte: Long = 0L) {
 }
 
 /**
- * A etapa da atividade da manhã do Tourbillon, que manda nos sites enquanto dura (o dono, 11-08): na caminhada o
+ * A etapa da atividade do Tourbillon, que manda nos sites enquanto dura (o dono, 11-08): na caminhada o
  * Instagram fica [livre], na câmera o YouTube, na conversa nenhum. O outro site fica trancado (a tela de bloqueio).
  */
 enum class Etapa(val livre: Site?, val texto: String) {
@@ -119,7 +119,7 @@ fun etapaQueVale(nome: String?, valeAte: Long, agora: Long): Etapa? {
 /**
  * Um tique das regras: a rodada [antes] depois de [passou] ms com [emUso] na frente, e o site a ejetar (null: nenhum).
  * Sem nenhum dos dois na frente, o uso volta aos poucos ([Rodada.descansar]).
- * Na manhã do Tourbillon ([etapa]) o uso não conta nem volta (o ciclo segue de onde estava quando ela acaba) e todo site menos o
+ * Na atividade do Tourbillon ([etapa]) o uso não conta nem volta (o ciclo segue de onde estava quando ela acaba) e todo site menos o
  * livre dela é ejetado; fora dela, só com a rodada bloqueada.
  */
 fun decidir(antes: Rodada, emUso: Site?, etapa: Etapa?, agora: Long, passou: Long): Pair<Rodada, Site?> {

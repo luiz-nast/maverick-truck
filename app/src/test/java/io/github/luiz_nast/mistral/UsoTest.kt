@@ -41,9 +41,9 @@ class UsoTest {
     }
 
     @Test
-    fun naManhaOLivreContaEOTrancadoNao() {
+    fun naAtividadeOLivreContaEOTrancadoNao() {
         val agora = 50_000_000L
-        // Caminhada: Instagram livre (conta), YouTube ejetado (não conta); o uso da manhã não entra na rodada
+        // Caminhada: Instagram livre (conta), YouTube ejetado (não conta); o uso da atividade não entra na rodada
         for ((site, conta) in listOf(Site.INSTAGRAM to true, Site.YOUTUBE to false)) {
             val ejetar = decidir(Rodada(), site, Etapa.CAMINHADA, agora, 1_000).second
             assertEquals(if (conta) site else null, siteVisivel(site, ejetar))

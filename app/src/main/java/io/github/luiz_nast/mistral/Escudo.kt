@@ -1,16 +1,17 @@
 // O escudo do Mistral. Ele não corta a internet de nada (o dono, 10-31: "esquece o código que bloqueia a
 // internet do app, tenta sempre fazer o app ou site cair fora"). Ele faz duas coisas:
 //
-// 1. Conta o uso. A cada segundo de tela ligada, vê qual app está na frente (Uso) e, se é o Instagram ou o YouTube (o
+// 1. Conta o uso. A cada segundo de tela ligada, vê qual app está na frente (NaFrente) e, se é o Instagram ou o YouTube (o
 //    app, ou um navegador no site), soma na rodada dos dois. Passou de 7 min, os dois ficam bloqueados 15 min pelo relógio.
 // 2. Ejeta. Enquanto um site está bloqueado e o app dele (ou um navegador no site) está na frente, a tela de bloqueio
 //    aparece por cima (Cobertura), com um botão que vai pra tela inicial. Só sobre o Instagram e o YouTube: nunca sobre
 //    banco, o despertador ou outro app.
-//    Na atividade da manhã do Tourbillon (Manha), a etapa dele manda: o site livre dela não conta, o outro é ejetado.
+//    Na atividade do Tourbillon (Atividade), a etapa dele manda: o site livre dela não conta, o outro é ejetado.
 //
 // Pra saber que um navegador está num site bloqueado, sem serviço de acessibilidade (que o Nubank trava), o escudo é uma
 // VPN local que só observa o DNS: todas as perguntas de endereço passam por ele, que anota quais apps perguntaram pelo
-// Instagram ou pelo YouTube e manda a resposta de verdade de volta, sem mexer em nada. Nada sai por um servidor de fora.
+// Instagram ou pelo YouTube e manda a resposta de verdade de volta, só com a validade encurtada nos dois sites. Nada sai
+// por um servidor de fora.
 // Fora do túnel ficam o próprio app, os bancos e o despertador.
 package io.github.luiz_nast.mistral
 
@@ -74,8 +75,8 @@ class Escudo : VpnService() {
         private const val ESPERA_DNS_MS = 2_000
         private const val RELER_SERVIDORES_MS = 30_000L
 
-        /** De quanto em quanto tempo o escudo pergunta ao Tourbillon a etapa da manhã ([Manha]). */
-        private const val LER_MANHA_MS = 5_000L
+        /** De quanto em quanto tempo o escudo pergunta ao Tourbillon a etapa da atividade ([Atividade]). */
+        private const val LER_ATIVIDADE_MS = 5_000L
 
         /** Uma pergunta que esperou mais que isto na fila já foi repetida pelo Android: a velha não vai pro DNS. */
         private const val PERGUNTA_VELHA_MS = 4_000L
@@ -110,7 +111,7 @@ class Escudo : VpnService() {
     private val remontagens = ArrayDeque<Long>()
 
     private var ligado = false
-    private var uso: Uso? = null
+    private var leitorDaFrente: NaFrente? = null
     private val pedidos = Pedidos()
     // Quando a pessoa pede pra usar o navegador pra outra coisa, o site regrado só volta a contar se for pedido de novo
     private val cobertura by lazy { Cobertura(this) { pedidos.esquecer() } }
@@ -125,12 +126,12 @@ class Escudo : VpnService() {
     private var ultimoTexto = ""
     private var avisadoNaFrente: String? = null
 
-    /** A última resposta do Tourbillon ([Manha.ler]), lida fora da linha principal; null: nenhuma (falha fechada). */
+    /** A última resposta do Tourbillon ([Atividade.ler]), lida fora da linha principal; null: nenhuma (falha fechada). */
     @Volatile
-    private var manha: Pair<String?, Long>? = null
+    private var respostaDoTourbillon: Pair<String?, Long>? = null
     @Volatile
-    private var lendoManha = false
-    private var manhaLidaEm = 0L // elapsedRealtime: o relógio de parede mexido não para as perguntas
+    private var lendoAtividade = false
+    private var atividadeLidaEm = 0L // elapsedRealtime: o relógio de parede mexido não para as perguntas
 
     @Volatile
     private var servidores: List<InetAddress> = emptyList()
@@ -159,11 +160,11 @@ class Escudo : VpnService() {
                 medidor.esconder()
                 apagadaEm = SystemClock.elapsedRealtime()
             } else {
-                if (apagadaEm != 0L && Estado.manha.value == null) {
+                if (apagadaEm != 0L && Estado.atividade.value == null) {
                     Estado.atualizar(Estado.rodada.value.descansar(SystemClock.elapsedRealtime() - apagadaEm), gravar = false)
                 }
                 apagadaEm = 0L
-                navegadores = Uso.navegadores(this@Escudo)
+                navegadores = NaFrente.navegadoresInstalados(this@Escudo)
                 handler.post(tique)
             }
             ultimoTique = 0L
@@ -207,7 +208,7 @@ class Escudo : VpnService() {
             rodando = true
             Estado.ligar(true)
             Notificacoes.tirarReligar(this) // antes do túnel: se ele falhar agora, o aviso novo fica
-            navegadores = Uso.navegadores(this)
+            navegadores = NaFrente.navegadoresInstalados(this)
             registerReceiver(tela, IntentFilter(Intent.ACTION_SCREEN_ON).apply { addAction(Intent.ACTION_SCREEN_OFF) })
             runCatching { getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(rede) }
             ultimoTique = 0L
@@ -227,8 +228,8 @@ class Escudo : VpnService() {
         val agora = System.currentTimeMillis()
         val passou = if (ultimoTique == 0L) 0L else agora - ultimoTique
         ultimoTique = agora
-        if (uso == null && Uso.liberado(this)) uso = Uso(this)
-        val naFrente = if (telaLigada()) uso?.naFrente() else null
+        if (leitorDaFrente == null && NaFrente.temAcessoAoUso(this)) leitorDaFrente = NaFrente(this)
+        val naFrente = if (telaLigada()) leitorDaFrente?.naFrente() else null
         if (naFrente != ultimoNaFrente) {
             ultimoNaFrente = naFrente
             naFrenteDesde = agora
@@ -237,10 +238,10 @@ class Escudo : VpnService() {
         val lidoEm = System.currentTimeMillis()
         val (dosSites, deOutro) = pedidos.de(navegadores[naFrente], lidoEm)
         val emUso = siteEmUso(naFrente, navegadores.keys, dosSites, lidoEm, naFrenteDesde, deOutro)
-        val etapa = etapaDaManha(agora)
+        val etapa = etapaDaAtividade(agora)
         val antes = Estado.rodada.value
         val (depois, ejetar) = decidir(antes, emUso, etapa, agora, passou)
-        // O uso de tela que o Chiron lê: só o site visível conta (a tela de bloqueio por cima não é uso), e só com o celular desbloqueado
+        // O que o Chiron lê: o último uso, só com o celular desbloqueado; e o tempo de cada site, só o visível (a tela de bloqueio por cima não é uso)
         if (telaLigada() && !getSystemService(KeyguardManager::class.java).isKeyguardLocked) Estado.anotarTela(agora, naFrente)
         siteVisivel(emUso, ejetar)?.let { Estado.somarUso(it, passou, agora) }
         val comecou = !antes.bloqueada(agora) && depois.bloqueada(agora)
@@ -251,7 +252,7 @@ class Escudo : VpnService() {
         if (comecou) Log.i(TAG, "Escudo: 7 min usados (Instagram + YouTube), os dois bloqueados por ${BLOQUEIO_MS / 60_000} min")
         if (ejetar != null) {
             medidor.esconder()
-            cobertura.mostrar(ejetar, depois.bloqueadoAte, naFrente.takeIf { it in navegadores }, naManha = etapa != null)
+            cobertura.mostrar(ejetar, depois.bloqueadoAte, naFrente.takeIf { it in navegadores }, naAtividade = etapa != null)
             if (naFrente != avisadoNaFrente && etapa == null) Notificacoes.avisarBloqueio(this, ejetar, depois.bloqueadoAte)
             avisadoNaFrente = naFrente
         } else {
@@ -263,26 +264,26 @@ class Escudo : VpnService() {
     }
 
     /**
-     * A etapa da manhã do Tourbillon que vale [agora] (null: as regras de sempre). Pergunta de novo a cada [LER_MANHA_MS],
+     * A etapa da atividade do Tourbillon que vale [agora] (null: as regras de sempre). Pergunta de novo a cada [LER_ATIVIDADE_MS],
      * fora da linha principal (o Tourbillon pode estar dormindo), uma pergunta por vez; o que ele respondeu só vale até
      * o "vale até" dele, então um Tourbillon morto ou calado devolve as regras de sempre sozinho.
      */
-    private fun etapaDaManha(agora: Long): Etapa? {
+    private fun etapaDaAtividade(agora: Long): Etapa? {
         val relogio = SystemClock.elapsedRealtime()
-        if (!lendoManha && relogio - manhaLidaEm >= LER_MANHA_MS) {
-            lendoManha = true
-            manhaLidaEm = relogio
+        if (!lendoAtividade && relogio - atividadeLidaEm >= LER_ATIVIDADE_MS) {
+            lendoAtividade = true
+            atividadeLidaEm = relogio
             runCatching {
                 consultas.execute {
-                    manha = Manha.ler(this@Escudo)
-                    lendoManha = false
+                    respostaDoTourbillon = Atividade.ler(this@Escudo)
+                    lendoAtividade = false
                 }
-            }.onFailure { lendoManha = false }
+            }.onFailure { lendoAtividade = false }
         }
-        val etapa = manha?.let { (nome, valeAte) -> etapaQueVale(nome, valeAte, agora) }
-        if (etapa != Estado.manha.value) {
-            Log.i(TAG, "Escudo: manhã do Tourbillon: ${etapa?.let { "$it (${it.texto})" } ?: "acabou, as regras de sempre"}")
-            Estado.manha.value = etapa
+        val etapa = respostaDoTourbillon?.let { (nome, valeAte) -> etapaQueVale(nome, valeAte, agora) }
+        if (etapa != Estado.atividade.value) {
+            Log.i(TAG, "Escudo: atividade do Tourbillon: ${etapa?.let { "$it (${it.texto})" } ?: "acabou, as regras de sempre"}")
+            Estado.atividade.value = etapa
         }
         return etapa
     }
@@ -450,9 +451,9 @@ class Escudo : VpnService() {
     private fun atualizarNotificacao(agora: Long, rodada: Rodada, etapa: Etapa?, forcar: Boolean) {
         if (!forcar && agora - notificadoEm < NOTIFICAR_MS) return
         notificadoEm = agora
-        val usoLiberado = Uso.liberado(this)
-        if (!usoLiberado) uso = null // sem a permissão, ele repetiria pra sempre o último app; volta com ela ([avancar])
-        val texto = oQueFalta(usoLiberado, Settings.canDrawOverlays(this), dnsParticular(this), temTunel = tunel != null) ?: when {
+        val temAcessoAoUso = NaFrente.temAcessoAoUso(this)
+        if (!temAcessoAoUso) leitorDaFrente = null // sem a permissão, ele repetiria pra sempre o último app; volta com ela ([avancar])
+        val texto = oQueFalta(temAcessoAoUso, Settings.canDrawOverlays(this), dnsParticular(this), temTunel = tunel != null) ?: when {
             etapa != null -> "Tourbillon activity · ${etapa.texto}"
             rodada.bloqueada(agora) -> "Instagram & YouTube blocked · ${mmss(rodada.restanteMs(agora))} left"
             else -> "Instagram & YouTube · ${mmss(rodada.usadoMs)} of ${mmss(LIVRE_MS)} used"

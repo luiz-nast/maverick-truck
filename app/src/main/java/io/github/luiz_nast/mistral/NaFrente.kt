@@ -18,7 +18,7 @@ internal fun naFrenteDepois(naFrente: String?, tipo: Int, pacote: String?): Stri
     else -> naFrente
 }
 
-class Uso(private val ctx: Context) {
+class NaFrente(private val ctx: Context) {
     private val historico = ctx.getSystemService(UsageStatsManager::class.java)
     private var lidoAte = System.currentTimeMillis() - 6 * 3_600_000L // na primeira vez, longe: quem já está na frente pode ter aberto há horas
     private var naFrente: String? = null
@@ -42,14 +42,14 @@ class Uso(private val ctx: Context) {
         private const val SOBRA_MS = 3_000L
 
         /** O app tem o "Acesso ao uso" (sem ele, o escudo não sabe quando o Instagram ou o YouTube está aberto). */
-        fun liberado(ctx: Context): Boolean {
+        fun temAcessoAoUso(ctx: Context): Boolean {
             val ops = ctx.getSystemService(AppOpsManager::class.java)
             return ops.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), ctx.packageName) ==
                 AppOpsManager.MODE_ALLOWED
         }
 
         /** Os apps que abrem um link qualquer da internet, os navegadores, e o uid de cada um. */
-        fun navegadores(ctx: Context): Map<String, Int> {
+        fun navegadoresInstalados(ctx: Context): Map<String, Int> {
             val link = Intent(Intent.ACTION_VIEW, "https://www.example.com".toUri()).addCategory(Intent.CATEGORY_BROWSABLE)
             return ctx.packageManager.queryIntentActivities(link, PackageManager.MATCH_ALL)
                 .associate { it.activityInfo.packageName to it.activityInfo.applicationInfo.uid } - ctx.packageName
