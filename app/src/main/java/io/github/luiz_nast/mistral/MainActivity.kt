@@ -209,7 +209,7 @@ private fun Tela(onLigar: () -> Unit) {
             color = Corpo,
         )
         Spacer(Modifier.height(20.dp))
-        CartaoDoCadeado(cadeado(rodada, agora, ligado, atividade, falta))
+        CartaoDaSituacao(situacao(rodada, agora, ligado, atividade, falta))
         // Faltando uma permissão essencial, ligado ou não, nada é bloqueado: o cartão diz "Off" e o que liberar
         if (!ligado && falta == null) {
             Spacer(Modifier.height(20.dp))
@@ -423,17 +423,17 @@ private fun Miniatura(f: File, modifier: Modifier) {
 }
 
 /** O que o cartão mostra: a cor e a fração do anel, o meio dele, o estado, a linha de baixo e a nota. */
-internal data class Cadeado(val cor: Color, val fracao: Float, val centro: String, val estado: String, val linha: String?, val nota: String? = null)
+internal data class Situacao(val cor: Color, val fracao: Float, val centro: String, val estado: String, val linha: String?, val nota: String? = null)
 
 /** [falta]: a permissão sem a qual nada é bloqueado, se alguma. */
-internal fun cadeado(rodada: Rodada, agora: Long, ligado: Boolean, atividade: Etapa?, falta: String? = null): Cadeado {
-    if (!ligado || falta != null) return Cadeado(Apagado, 0f, "off", "Off", falta?.let { "Allow \"$it\" to turn it on." })
+internal fun situacao(rodada: Rodada, agora: Long, ligado: Boolean, atividade: Etapa?, falta: String? = null): Situacao {
+    if (!ligado || falta != null) return Situacao(Apagado, 0f, "off", "Off", falta?.let { "Allow \"$it\" to turn it on." })
     val bloqueada = rodada.bloqueada(agora)
     val restante = rodada.restanteMs(agora)
     val fracao = restante.toFloat() / if (bloqueada) BLOQUEIO_MS else LIVRE_MS
     // Na atividade quem manda nos sites é o Tourbillon: "Free" ou "Blocked" da rodada mentiria
     if (atividade != null) {
-        return Cadeado(
+        return Situacao(
             Apagado, fracao, if (bloqueada) mmss(restante) else "paused",
             Site.entries.singleOrNull { atividade.livre != null && it != atividade.livre }?.let { "${it.nome} blocked" } ?: "Blocked",
             atividade.livre?.let { "${it.nome} free" },
@@ -443,14 +443,14 @@ internal fun cadeado(rodada: Rodada, agora: Long, ligado: Boolean, atividade: Et
     }
     val juntos = "Both apps share the ${LIVRE_MS / 60_000} minutes"
     return if (bloqueada) {
-        Cadeado(Vermelho, fracao, mmss(restante), "Blocked", "Free again at ${"%tR".format(rodada.bloqueadoAte)}", juntos)
+        Situacao(Vermelho, fracao, mmss(restante), "Blocked", "Free again at ${"%tR".format(rodada.bloqueadoAte)}", juntos)
     } else {
-        Cadeado(Texto, fracao, mmss(restante), "Free", "${mmss(rodada.usadoMs)} of ${mmss(LIVRE_MS)} used", juntos)
+        Situacao(Texto, fracao, mmss(restante), "Free", "${mmss(rodada.usadoMs)} of ${mmss(LIVRE_MS)} used", juntos)
     }
 }
 
 @Composable
-private fun CartaoDoCadeado(c: Cadeado) {
+private fun CartaoDaSituacao(c: Situacao) {
     Row(
         Modifier.fillMaxWidth().background(Cartao, MaterialTheme.shapes.medium).padding(Medida.dentroCartao),
         verticalAlignment = Alignment.CenterVertically,
