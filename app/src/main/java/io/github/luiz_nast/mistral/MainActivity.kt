@@ -232,7 +232,7 @@ private fun Tela(onLigar: () -> Unit) {
         Permissoes(if (faltam.isEmpty()) "PERMISSIONS" else "ALLOWED", dadas)
         Secao("HOW IT COUNTS")
         Text(
-            "Only the time with the app or the site on screen. Banks and Tourbillon Alarm are never blocked.",
+            "Only the time with the app or the site on screen. Banks and Tourbillon are never blocked.",
             color = Corpo, style = MaterialTheme.typography.bodyMedium,
         )
         // As licenças das fotos de carro pedem o crédito: fica aqui, fora da tela de bloqueio (o dono, 10-31)
@@ -268,7 +268,7 @@ private fun Contorno(onClick: () -> Unit, enabled: Boolean = true, conteudo: @Co
 )
 
 /**
- * As músicas da tela de bloqueio: a biblioteca dividida com o Tourbillon Alarm. Adiciona (um áudio do celular) e apaga
+ * As músicas da tela de bloqueio: a biblioteca dividida com o Tourbillon. Adiciona (um áudio do celular) e apaga
  * (some dos dois apps). A lista é lida do Tourbillon fora da linha principal, de novo a cada volta pra tela.
  */
 @Composable
@@ -298,13 +298,13 @@ private fun CartaoDeMusicas(voltas: Int) {
         val lista = nomes
         if (carregou && lista == null) {
             Text(
-                "No song will play: Tourbillon Alarm is not available. Open or install it to choose songs.",
+                "No song will play: Tourbillon is not available. Open or install it to choose songs.",
                 color = Corpo, style = MaterialTheme.typography.bodyMedium,
             )
         } else {
             Text(
                 "A random song plays on the block screen, starting at ${(VOLUME_DA_MUSICA * 100).toInt()}% volume. " +
-                    "Same library as Tourbillon Alarm.",
+                    "Same library as Tourbillon.",
                 color = Corpo, style = MaterialTheme.typography.bodyMedium,
             )
             Spacer(Modifier.height(8.dp))
@@ -328,7 +328,7 @@ private fun CartaoDeMusicas(voltas: Int) {
     }
     apagar?.let { nome ->
         Confirmar(
-            "Delete $nome?", "It leaves the shared library: Mistral and Tourbillon Alarm both lose it.", "Delete",
+            "Delete $nome?", "It leaves the shared library: Mistral and Tourbillon both lose it.", "Delete",
             aoFechar = { apagar = null },
         ) {
             escopo.launch {

@@ -95,7 +95,7 @@ data class Rodada(val usadoMs: Long = 0L, val bloqueadoAte: Long = 0L) {
 }
 
 /**
- * A etapa da atividade da manhã do Tourbillon Alarm, que manda nos sites enquanto dura (o dono, 11-08): na caminhada o
+ * A etapa da atividade da manhã do Tourbillon, que manda nos sites enquanto dura (o dono, 11-08): na caminhada o
  * Instagram fica [livre], na câmera o YouTube, na conversa nenhum. O outro site fica trancado (a tela de bloqueio).
  */
 enum class Etapa(val livre: Site?, val texto: String) {

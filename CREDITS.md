@@ -24,4 +24,4 @@ The icon on the owner's phone is a photo of the Bugatti W16 Mistral: [File:Bugat
 
 ## Music and your own photos
 
-The app ships no music and no photos of yours. The block screen plays songs from the music library shared with Tourbillon Alarm, which the owner fills with files from their own phone, and shows the gallery photos the owner picks. None of that goes into this repository.
+The app ships no music and no photos of yours. The block screen plays songs from the music library shared with Tourbillon, which the owner fills with files from their own phone, and shows the gallery photos the owner picks. None of that goes into this repository.

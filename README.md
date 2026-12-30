@@ -4,7 +4,7 @@
 
 The app and the site, in any browser. No account, no server, no accessibility service. It does not cut your internet: when your time is up, it puts a full-screen cover over the app (or over the browser on the site) until the block ends.
 
-Mistral, formerly Maverick Truck, is the phone sibling of [Maverick](https://github.com/luiz-nast/maverick), the Linux desktop app that limits YouTube and runs Instagram on the same kind of cycle. Like its siblings [Chiron](https://github.com/luiz-nast/chiron-routine), [Veyron](https://github.com/luiz-nast/Veyron), and [Tourbillon Alarm](https://github.com/luiz-nast/tourbillon-alarm), Mistral is named after a Bugatti model (the W16 Mistral). On this phone, it does what Maverick does on the Linux desktop.
+Mistral, formerly Maverick Truck, is the phone sibling of [Maverick](https://github.com/luiz-nast/maverick), the Linux desktop app that limits YouTube and runs Instagram on the same kind of cycle. Like its siblings [Chiron](https://github.com/luiz-nast/chiron), [Veyron](https://github.com/luiz-nast/Veyron), and [Tourbillon](https://github.com/luiz-nast/tourbillon), Mistral is named after a Bugatti model (the W16 Mistral). On this phone, it does what Maverick does on the Linux desktop.
 
 | | |
 |---|---|
@@ -40,9 +40,9 @@ stateDiagram-v2
 
 When a round runs out, a full-screen cover drops over the blocked app with "Instagram is blocked" and "Free again at 14:32" and a **Leave** button that goes Home (`Cobertura`, the "Display over other apps" permission — not an accessibility service, so banks do not flag it). The cover appears only over the Instagram and YouTube apps and a browser on those sites, never over a bank or any other app. A notice also drops from the top. A quiet ongoing notification keeps the score: `Instagram & YouTube · 3:12 of 7:00 used`.
 
-### Tourbillon's morning routine
+### Tourbillon's morning activity
 
-While [Tourbillon Alarm](https://github.com/luiz-nast/tourbillon-alarm)'s morning activity runs, its stage rules both sites (`Manha.kt`, read every 5 s from its `content://com.implacavel.alarme.modo` provider, same signature permission as the music library):
+While [Tourbillon](https://github.com/luiz-nast/tourbillon)'s morning activity runs, its stage rules both sites (`Manha.kt`, read every 5 s from its `content://com.implacavel.alarme.modo` provider, same signature permission as the music library):
 
 | Stage | Instagram | YouTube |
 |---|---|---|
@@ -54,7 +54,7 @@ While [Tourbillon Alarm](https://github.com/luiz-nast/tourbillon-alarm)'s mornin
 
 ### Usage of the day, for Chiron
 
-The shield also adds up how long each site was actually on screen (`Estado.uso`, 14 days, per app: Instagram or YouTube, the app or a browser on the site). Time under the block cover is not use; the Tourbillon morning routine counts only for its free site. [Chiron](https://github.com/luiz-nast/chiron-routine), on the same phone, reads it through a read-only content provider (`FonteDoUso.kt`) protected by the signature permission `io.github.luiz_nast.mistral.permission.USO`: only apps signed with the same key can read, and writing does nothing. Mistral never wakes Chiron; Chiron asks when it needs.
+The shield also adds up how long each site was actually on screen (`Estado.uso`, 14 days, per app: Instagram or YouTube, the app or a browser on the site). Time under the block cover is not use; the Tourbillon morning routine counts only for its free site. [Chiron](https://github.com/luiz-nast/chiron), on the same phone, reads it through a read-only content provider (`FonteDoUso.kt`) protected by the signature permission `io.github.luiz_nast.mistral.permission.USO`: only apps signed with the same key can read, and writing does nothing. Mistral never wakes Chiron; Chiron asks when it needs.
 
 | URI (authority `io.github.luiz_nast.mistral.uso`) | Columns |
 |---|---|
@@ -79,7 +79,7 @@ flowchart LR
 
 1. **It counts, it does not cut.** Every second the screen is on, the shield sees which app is in front. If it is Instagram or YouTube (the app, or a browser on the site), it adds to the round the two share. At 7 minutes both are blocked for 15 minutes by the clock. Your internet is never touched.
 2. **A floating counter while you scroll.** While Instagram or YouTube is in front and still free, a small pill shows the shared time, "YouTube 5:12 / 7:00", its border going from grey to rust as it fills (`Medidor`) — the same idea as the desktop Maverick's counter. You can drag it anywhere and it stays there; it shows only over those apps and a browser on those sites.
-3. **Blocked means you are thrown out.** While a site is blocked and its app is in front, a full-screen cover appears over it, with a carousel in the background: very luxurious cars (freely licensed photos from Wikimedia Commons, credited on the app's main screen and in [CREDITS.md](CREDITS.md)) plus the photos you add from your gallery (`Fotos.kt`), a new one every 5 s, image only. While it is up, a random song plays from the music library shared with Tourbillon Alarm (`Musicas.kt`), starting at **35% of the media volume**, then another when it ends; the app behind is paused, and the volume goes back when the cover leaves, unless you changed it. Under the photo (beside it in landscape), never over it: "Instagram is blocked", "Free again at 14:32" and a **Leave** button that goes Home (`Cobertura`). A browser sitting on a blocked site gets the same cover, with a second button, **Use the browser for something else**, that opens a blank Google page in a new tab of that browser, so the rest of the browser stays usable (close the blocked tab: a video still playing in it can bring the cover back). The cover shows only over the Instagram and YouTube apps and over a browser on those sites: never over a bank, the alarm, or anything else.
+3. **Blocked means you are thrown out.** While a site is blocked and its app is in front, a full-screen cover appears over it, with a carousel in the background: very luxurious cars (freely licensed photos from Wikimedia Commons, credited on the app's main screen and in [CREDITS.md](CREDITS.md)) plus the photos you add from your gallery (`Fotos.kt`), a new one every 5 s, image only. While it is up, a random song plays from the music library shared with Tourbillon (`Musicas.kt`), starting at **35% of the media volume**, then another when it ends; the app behind is paused, and the volume goes back when the cover leaves, unless you changed it. Under the photo (beside it in landscape), never over it: "Instagram is blocked", "Free again at 14:32" and a **Leave** button that goes Home (`Cobertura`). A browser sitting on a blocked site gets the same cover, with a second button, **Use the browser for something else**, that opens a blank Google page in a new tab of that browser, so the rest of the browser stays usable (close the blocked tab: a video still playing in it can bring the cover back). The cover shows only over the Instagram and YouTube apps and over a browser on those sites: never over a bank, the alarm, or anything else.
 4. **Seeing a browser's site needs the DNS tunnel.** Without an accessibility service, the only way to know a browser is on youtube.com is the DNS it asks for. So the shield is a local VPN whose single route is a fake DNS server (`10.215.173.2`); every app's DNS question passes through, the shield notes the ones for Instagram and YouTube (and who asked), and forwards every question to your real DNS and hands the answer straight back. It blocks nothing and your traffic never goes through it. Answers for ruled names get a 10-second lifetime so the browser keeps asking, which is how the shield knows it is still on the site.
 5. **Usage comes from Android's usage history** (the "Usage access" permission), read once per second while the screen is on.
 
@@ -89,7 +89,7 @@ A browser is on screen, and that same browser asked for a ruled name in the last
 
 ### Who stays outside the tunnel
 
-The app itself (it is the way out to the real DNS), banks (Nubank, Inter, Itaú, Banco do Brasil, Bradesco, Santander, Caixa, Mercado Pago, PicPay) and [Tourbillon Alarm](https://github.com/luiz-nast/tourbillon-alarm). Their DNS never passes through, and nothing of theirs is ever covered.
+The app itself (it is the way out to the real DNS), banks (Nubank, Inter, Itaú, Banco do Brasil, Bradesco, Santander, Caixa, Mercado Pago, PicPay) and [Tourbillon](https://github.com/luiz-nast/tourbillon). Their DNS never passes through, and nothing of theirs is ever covered.
 
 ## Install
 
@@ -158,7 +158,7 @@ Most app blockers watch the screen through an accessibility service and press Ho
 | `MainActivity.kt` | The screen: the shared "Instagram & YouTube" ring, Turn on (there is no off switch), permissions, the Private DNS warning |
 | `Cobertura.kt` | The full-screen cover shown over a blocked app while it is in front (`SYSTEM_ALERT_WINDOW`); never over a bank |
 | `Carros.kt` | The car photos of the cover's carousel (`res/drawable-nodpi/carro_XX.webp`) and their on-screen credit lines |
-| `Musicas.kt` | The music library shared with Tourbillon Alarm (list, open, add, delete through its `FonteDeSons` provider, signature permission), `volumeDaMusica` (35%) and `sortearSom` (random, never the same song twice in a row) |
+| `Musicas.kt` | The music library shared with Tourbillon (list, open, add, delete through its `FonteDeSons` provider, signature permission), `volumeDaMusica` (35%) and `sortearSom` (random, never the same song twice in a row) |
 | `Manha.kt` | Reads Tourbillon's morning stage (`etapa`, `valeAte`) from its provider, off the main thread |
 | `Fotos.kt` | Your gallery photos for the carousel: picked with the system photo picker (no gallery permission), copied into the app at screen size |
 | `Medidor.kt` | The small floating pill (same permission) with "used / 7:00", shown while Instagram or YouTube is in front and still free; drag it anywhere and it remembers the spot; like the desktop Maverick's counter; never over a bank |

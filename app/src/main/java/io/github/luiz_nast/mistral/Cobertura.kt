@@ -4,7 +4,7 @@
 //
 // No meio, um carrossel: os carros muito luxuosos (CARROS) e as fotos que o dono pôs da galeria (Fotos), só a imagem,
 // sem texto embaixo. Fora da foto, o aviso e o botão que leva pra tela inicial. Enquanto ela está na tela, toca uma música
-// aleatória da biblioteca dividida com o Tourbillon Alarm (Musicas), começando em 35% do volume de mídia, e outra
+// aleatória da biblioteca dividida com o Tourbillon (Musicas), começando em 35% do volume de mídia, e outra
 // quando acaba; o volume de antes volta quando a tela some, se a pessoa não mexeu (o dono, 10-31).
 package io.github.luiz_nast.mistral
 

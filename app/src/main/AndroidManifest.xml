@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- A biblioteca de sons do Tourbillon Alarm (Musicas.kt): permissão de assinatura, só apps com a mesma chave. Declarada
+    <!-- A biblioteca de sons do Tourbillon (Musicas.kt): permissão de assinatura, só apps com a mesma chave. Declarada
          aqui também (igual à do Tourbillon), pra valer qualquer que seja a ordem de instalação dos dois -->
     <permission
         android:name="com.implacavel.alarme.permission.SONS"

@@ -6,7 +6,7 @@
 // 2. Ejeta. Enquanto um site está bloqueado e o app dele (ou um navegador no site) está na frente, a tela de bloqueio
 //    aparece por cima (Cobertura), com um botão que vai pra tela inicial. Só sobre o Instagram e o YouTube: nunca sobre
 //    banco, o despertador ou outro app.
-//    Na atividade da manhã do Tourbillon Alarm (Manha), a etapa dele manda: o site livre dela não conta, o outro é ejetado.
+//    Na atividade da manhã do Tourbillon (Manha), a etapa dele manda: o site livre dela não conta, o outro é ejetado.
 //
 // Pra saber que um navegador está num site bloqueado, sem serviço de acessibilidade (que o Nubank trava), o escudo é uma
 // VPN local que só observa o DNS: todas as perguntas de endereço passam por ele, que anota quais apps perguntaram pelo
