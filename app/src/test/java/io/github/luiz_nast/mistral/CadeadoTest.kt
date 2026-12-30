@@ -39,14 +39,14 @@ class CadeadoTest {
 
     @Test
     fun naManhaOEstadoEDaEtapa() {
-        val pausado = "Morning routine · timer paused"
+        val pausado = "Morning activity · timer paused"
         assertEquals(
             Cadeado(Apagado, 270f / 420, "paused", "YouTube blocked", "Instagram free", pausado),
             cadeado(livre, agora, true, Etapa.CAMINHADA),
         )
         assertEquals(Cadeado(Apagado, 270f / 420, "paused", "Instagram blocked", "YouTube free", pausado), cadeado(livre, agora, true, Etapa.CAMERA))
         assertEquals(
-            Cadeado(Apagado, 10f / 15, "10:00", "Blocked", null, "Morning routine · block running"),
+            Cadeado(Apagado, 10f / 15, "10:00", "Blocked", null, "Morning activity · block running"),
             cadeado(bloqueada, agora, true, Etapa.CONVERSA),
         )
     }

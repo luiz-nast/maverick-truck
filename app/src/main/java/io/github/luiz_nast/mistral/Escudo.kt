@@ -453,7 +453,7 @@ class Escudo : VpnService() {
         val usoLiberado = Uso.liberado(this)
         if (!usoLiberado) uso = null // sem a permissão, ele repetiria pra sempre o último app; volta com ela ([avancar])
         val texto = oQueFalta(usoLiberado, Settings.canDrawOverlays(this), dnsParticular(this), temTunel = tunel != null) ?: when {
-            etapa != null -> "Tourbillon morning routine · ${etapa.texto}"
+            etapa != null -> "Tourbillon morning activity · ${etapa.texto}"
             rodada.bloqueada(agora) -> "Instagram & YouTube blocked · ${mmss(rodada.restanteMs(agora))} left"
             else -> "Instagram & YouTube · ${mmss(rodada.usadoMs)} of ${mmss(LIVRE_MS)} used"
         }

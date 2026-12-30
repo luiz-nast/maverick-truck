@@ -102,9 +102,9 @@ class Cobertura(private val ctx: Context, private val aoUsarNavegador: () -> Uni
         botaoNavegador?.visibility = if (navegador != null) View.VISIBLE else View.GONE
         titulo?.escrever("${site.nome} is blocked")
         linha?.escrever(
-            if (naManha) "Tourbillon's morning routine is on." else "Your ${LIVRE_MS / 60_000} minutes are up.",
+            if (naManha) "Tourbillon's morning activity is on." else "Your ${LIVRE_MS / 60_000} minutes are up.",
         )
-        hora?.escrever(if (naManha) "Free again when the routine ends." else "Free again at ${"%tR".format(ate)}")
+        hora?.escrever(if (naManha) "Free again when the activity ends." else "Free again at ${"%tR".format(ate)}")
     }
 
     /** [mostrar] roda a cada segundo: o mesmo texto de novo refaria o layout da janela. */

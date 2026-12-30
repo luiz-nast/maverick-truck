@@ -50,11 +50,11 @@ While [Tourbillon](https://github.com/luiz-nast/tourbillon)'s morning activity r
 | Camera (`CAMERA`) | Blocked | Free |
 | Talk (`CONVERSA`) | Blocked | Blocked |
 
-"Blocked" is the cover, with no time on it: it opens when the routine ends. Free time in the routine does not count toward the 7 minutes, and the round picks up where it was when the routine ends (a block keeps running by the clock). The main screen shows the stage; there is nothing to pause or change meanwhile. It fails closed: no answer, an unknown stage, or a `valeAte` that has passed (or is more than 5 min ahead, a moved clock) means the usual rules, so a dead Tourbillon brings the usual rules back within 90 s. The YouTube page inside Tourbillon is never touched: the alarm stays outside the tunnel and is not a browser.
+"Blocked" is the cover, with no time on it: it opens when the activity ends. Free time in the activity does not count toward the 7 minutes, and the round picks up where it was when the activity ends (a block keeps running by the clock). The main screen shows the stage; there is nothing to pause or change meanwhile. It fails closed: no answer, an unknown stage, or a `valeAte` that has passed (or is more than 5 min ahead, a moved clock) means the usual rules, so a dead Tourbillon brings the usual rules back within 90 s. The YouTube page inside Tourbillon is never touched: the alarm stays outside the tunnel and is not a browser.
 
 ### Usage of the day, for Chiron
 
-The shield also adds up how long each site was actually on screen (`Estado.uso`, 14 days, per app: Instagram or YouTube, the app or a browser on the site). Time under the block cover is not use; the Tourbillon morning routine counts only for its free site. [Chiron](https://github.com/luiz-nast/chiron), on the same phone, reads it through a read-only content provider (`FonteDoUso.kt`) protected by the signature permission `io.github.luiz_nast.mistral.permission.USO`: only apps signed with the same key can read, and writing does nothing. Mistral never wakes Chiron; Chiron asks when it needs.
+The shield also adds up how long each site was actually on screen (`Estado.uso`, 14 days, per app: Instagram or YouTube, the app or a browser on the site). Time under the block cover is not use; the Tourbillon morning activity counts only for its free site. [Chiron](https://github.com/luiz-nast/chiron), on the same phone, reads it through a read-only content provider (`FonteDoUso.kt`) protected by the signature permission `io.github.luiz_nast.mistral.permission.USO`: only apps signed with the same key can read, and writing does nothing. Mistral never wakes Chiron; Chiron asks when it needs.
 
 | URI (authority `io.github.luiz_nast.mistral.uso`) | Columns |
 |---|---|
@@ -168,7 +168,7 @@ Code and comments are in Portuguese, like the sibling projects; everything on sc
 
 ## Design decisions
 
-- **Usage-based, then clock-based.** The 7 minutes are of real use, so an idle phone does not burn them, and time away from both apps refills them, 1 s for every 5 s (`Rodada.descansar`; not in a block, nor in the morning routine). And the 15 minutes are by the clock, so a block cannot be waited out with the screen off any faster. It matches Maverick on the desktop.
+- **Usage-based, then clock-based.** The 7 minutes are of real use, so an idle phone does not burn them, and time away from both apps refills them, 1 s for every 5 s (`Rodada.descansar`; not in a block, nor in the morning activity). And the 15 minutes are by the clock, so a block cannot be waited out with the screen off any faster. It matches Maverick on the desktop.
 - **One leash for both (owner, 2026-10-31).** The 7 minutes are Instagram and YouTube together, and the block covers both, so a blocked Instagram cannot be dodged by opening YouTube.
 - **Eject, do not cut.** Cutting the network left the already-loaded feed scrolling and never took you off the screen, so it did not feel like a block. A cover over the app does. The DNS tunnel stays only as a sensor, to tell when a browser is on a blocked site; it forwards every question untouched, so it cannot slow a download or break an app that is not ruled.
 

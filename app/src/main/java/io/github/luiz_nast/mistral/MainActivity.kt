@@ -438,7 +438,7 @@ internal fun cadeado(rodada: Rodada, agora: Long, ligado: Boolean, manha: Etapa?
             Site.entries.singleOrNull { manha.livre != null && it != manha.livre }?.let { "${it.nome} blocked" } ?: "Blocked",
             manha.livre?.let { "${it.nome} free" },
             // O bloqueio é pelo relógio: de manhã ele segue
-            "Morning routine · " + if (bloqueada) "block running" else "timer paused",
+            "Morning activity · " + if (bloqueada) "block running" else "timer paused",
         )
     }
     val juntos = "Both apps share the ${LIVRE_MS / 60_000} minutes"
