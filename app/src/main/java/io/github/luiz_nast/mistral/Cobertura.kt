@@ -1,5 +1,5 @@
 // A tela que aparece por cima do app bloqueado (Instagram ou YouTube) quando ele está na frente, pra tirar a pessoa de
-// lá de verdade, não só cortar a internet por baixo. É o que o Maverick do computador faz (a "Cover"). Usa a permissão
+// lá de verdade (nada de internet cortada). É o que o Maverick do computador faz (a "Cover"). Usa a permissão
 // "Aparecer sobre outros apps" (SYSTEM_ALERT_WINDOW), que é diferente de acessibilidade: o Nubank não implica com ela.
 //
 // No meio, um carrossel: os carros muito luxuosos (CARROS) e as fotos que o dono pôs da galeria (Fotos), só a imagem,
