@@ -12,7 +12,7 @@ Mistral, formerly Maverick Truck, is the phone sibling of [Maverick](https://git
 | Platform | Android 10+ (tested target: Android 16, Galaxy S24 FE) |
 | Language | Kotlin, Jetpack Compose |
 | Size | ~5 MB (3.4 MB are the car photos) |
-| Permissions | Usage access, local VPN, cover blocked apps, notifications, unrestricted battery |
+| Permissions | Usage access, local VPN, display over other apps, notifications, unrestricted battery |
 | Network | Nothing goes to any server of ours: there is none |
 | App ID | `io.github.luiz_nast.maverick.truck` (the same as before the rename: Mistral installs over Maverick Truck and keeps its data) |
 | License | MIT (code); car photos under their own CC BY / CC BY-SA licenses, see [CREDITS.md](CREDITS.md) |
@@ -35,14 +35,14 @@ stateDiagram-v2
 | Instagram or YouTube app on screen | Yes, 1 s per second |
 | instagram.com or youtube.com open in a browser on screen | Yes (see "How a site is noticed") |
 | The app open but the screen off | No, and it gives time back |
-| Any other app on screen | No: every 5 s away give 1 s back, up to the full 7 min |
+| Any other app on screen | No: every 5 s away gives 1 s back, up to the full 7 min |
 | The phone in your pocket during a block | The block keeps running: it is by the clock |
 
 When a round runs out, a full-screen cover drops over the blocked app with "Instagram is blocked" and "Free again at 14:32" and a **Leave** button that goes Home (`Cobertura`, the "Display over other apps" permission — not an accessibility service, so banks do not flag it). The cover appears only over the Instagram and YouTube apps and a browser on those sites, never over a bank or any other app. A notice also drops from the top. A quiet ongoing notification keeps the score: `Instagram & YouTube · 3:12 of 7:00 used`.
 
-### Tourbillon's morning activity
+### Tourbillon activity
 
-While [Tourbillon](https://github.com/luiz-nast/tourbillon)'s morning activity runs, its stage rules both sites (`Manha.kt`, read every 5 s from its `content://com.implacavel.alarme.modo` provider, same signature permission as the music library):
+While [Tourbillon](https://github.com/luiz-nast/tourbillon)'s activity runs, its stage rules both sites (`Manha.kt`, read every 5 s from its `content://com.implacavel.alarme.modo` provider, same signature permission as the music library):
 
 | Stage | Instagram | YouTube |
 |---|---|---|
@@ -54,7 +54,7 @@ While [Tourbillon](https://github.com/luiz-nast/tourbillon)'s morning activity r
 
 ### Usage of the day, for Chiron
 
-The shield also adds up how long each site was actually on screen (`Estado.uso`, 14 days, per app: Instagram or YouTube, the app or a browser on the site). Time under the block cover is not use; the Tourbillon morning activity counts only for its free site. [Chiron](https://github.com/luiz-nast/chiron), on the same phone, reads it through a read-only content provider (`FonteDoUso.kt`) protected by the signature permission `io.github.luiz_nast.mistral.permission.USO`: only apps signed with the same key can read, and writing does nothing. Mistral never wakes Chiron; Chiron asks when it needs.
+The shield also adds up how long each site was actually on screen (`Estado.uso`, 14 days, per app: Instagram or YouTube, the app or a browser on the site). Time under the block cover is not use; the Tourbillon activity counts only for its free site. [Chiron](https://github.com/luiz-nast/chiron), on the same phone, reads it through a read-only content provider (`FonteDoUso.kt`) protected by the signature permission `io.github.luiz_nast.mistral.permission.USO`: only apps signed with the same key can read, and writing does nothing. Mistral never wakes Chiron; Chiron asks when it needs.
 
 | URI (authority `io.github.luiz_nast.mistral.uso`) | Columns |
 |---|---|
@@ -109,7 +109,7 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 Then open **Mistral** and:
 
 1. **Usage access** › Allow › find Mistral › on.
-2. **Cover blocked apps** › Allow (so a block screen can appear over Instagram and YouTube). Turn on needs this one and usage access.
+2. **Display over other apps** › Allow (so a block screen can appear over Instagram and YouTube). Turn on needs this one and usage access.
 3. **Notifications** › Allow › turn them on (Android 13+).
 4. **Unrestricted battery** › Allow (Samsung and others put background apps to sleep).
 5. **Turn on** › Android asks once to let it set up a VPN › OK. A key icon shows in the status bar while the shield is up.
@@ -132,7 +132,7 @@ Most app blockers watch the screen through an accessibility service and press Ho
 ## Known limits
 
 - **The cover needs its permission.** The block is the cover, so without "Display over other apps" nothing stops you — grant it. The cover appears up to 1 second after you open the blocked app (the shield looks once a second).
-- **A shield that cannot protect says so.** With usage access or the cover permission off, Private DNS set to a provider, or the tunnel down, the ongoing notification says what is missing instead of the time used.
+- **A shield that cannot protect says so.** With usage access or Display over other apps off, Private DNS set to a provider, or the tunnel down, the ongoing notification says what is missing instead of the time used.
 - **A passing failure does not switch it off.** If Android refuses to start the shield, or its tunnel keeps failing, it stops with a "Mistral is off" notice but stays switched on: it tries again at the next boot or when you open the app. If only the tunnel does not come up, the shield stays up and tries it again every 30 s; meanwhile the apps still count, the sites in a browser do not.
 - **A browser on the site.** The shield reads a browser's site from its DNS. Once the browser asks for Instagram/YouTube, it keeps counting while that browser stays in front, even when a playing video asks nothing more; it stops when you leave the browser or the browser asks for another site (a bank page ends it at once). Requests that come with those pages (Google, ads, Facebook CDN) do not end it. Switching to a tab that was already loaded can go unnoticed until you leave the browser.
 - **DNS over TCP** to the shield is not answered. Android uses it only for answers too big for UDP (rare with modern resolvers); such a name can fail to resolve while the shield is on. Set Private DNS to Automatic, not a fixed provider.
@@ -168,7 +168,7 @@ Code and comments are in Portuguese, like the sibling projects; everything on sc
 
 ## Design decisions
 
-- **Usage-based, then clock-based.** The 7 minutes are of real use, so an idle phone does not burn them, and time away from both apps refills them, 1 s for every 5 s (`Rodada.descansar`; not in a block, nor in the morning activity). And the 15 minutes are by the clock, so a block cannot be waited out with the screen off any faster. It matches Maverick on the desktop.
+- **Usage-based, then clock-based.** The 7 minutes are of real use, so an idle phone does not burn them, and time away from both apps refills them, 1 s for every 5 s (`Rodada.descansar`; not in a block, nor in the Tourbillon activity). And the 15 minutes are by the clock, so a block cannot be waited out with the screen off any faster. It matches Maverick on the desktop.
 - **One leash for both (owner, 2026-10-31).** The 7 minutes are Instagram and YouTube together, and the block covers both, so a blocked Instagram cannot be dodged by opening YouTube.
 - **Eject, do not cut.** Cutting the network left the already-loaded feed scrolling and never took you off the screen, so it did not feel like a block. A cover over the app does. The DNS tunnel stays only as a sensor, to tell when a browser is on a blocked site; it forwards every question untouched, so it cannot slow a download or break an app that is not ruled.
 

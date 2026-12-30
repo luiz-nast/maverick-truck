@@ -182,7 +182,7 @@ private fun Tela(onLigar: () -> Unit) {
             Permissao("Usage access", "To know when Instagram or YouTube is open.", Uso.liberado(ctx), essencial = true) {
                 ctx.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
             },
-            Permissao("Cover blocked apps", "Shows the block screen over both apps.", Settings.canDrawOverlays(ctx), essencial = true) {
+            Permissao("Display over other apps", "Shows the block screen over both apps.", Settings.canDrawOverlays(ctx), essencial = true) {
                 ctx.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, "package:${ctx.packageName}".toUri()))
             },
             Permissao("Notifications", "For the \"blocked\" notice.", notificacoesOk(ctx)) {
@@ -205,7 +205,7 @@ private fun Tela(onLigar: () -> Unit) {
     ) {
         Text("Mistral", color = Texto, style = MaterialTheme.typography.headlineMedium)
         Text(
-            "Instagram and YouTube, app and site: ${LIVRE_MS / 60_000}\u00a0minutes of use, then ${BLOQUEIO_MS / 60_000}\u00a0minutes blocked. Every $DEVOLVE_1_A_CADA\u00a0seconds away give 1\u00a0second back.",
+            "Instagram and YouTube, app and site: ${LIVRE_MS / 60_000}\u00a0minutes of use, then ${BLOQUEIO_MS / 60_000}\u00a0minutes blocked. Every $DEVOLVE_1_A_CADA\u00a0seconds away gives 1\u00a0second back.",
             color = Corpo,
         )
         Spacer(Modifier.height(20.dp))
@@ -354,7 +354,7 @@ private fun CartaoDeFotos() {
         ocupado = true
         escopo.launch {
             val falhas = withContext(Dispatchers.IO) { uris.count { !Fotos.adicionar(ctx, it) } }
-            if (falhas > 0) Toast.makeText(ctx, "$falhas photo(s) could not be added.", Toast.LENGTH_LONG).show()
+            if (falhas > 0) Toast.makeText(ctx, "$falhas ${if (falhas == 1) "photo" else "photos"} could not be added.", Toast.LENGTH_LONG).show()
             ocupado = false
         }
     }
@@ -438,7 +438,7 @@ internal fun cadeado(rodada: Rodada, agora: Long, ligado: Boolean, manha: Etapa?
             Site.entries.singleOrNull { manha.livre != null && it != manha.livre }?.let { "${it.nome} blocked" } ?: "Blocked",
             manha.livre?.let { "${it.nome} free" },
             // O bloqueio é pelo relógio: de manhã ele segue
-            "Morning activity · " + if (bloqueada) "block running" else "timer paused",
+            "Tourbillon activity · " + if (bloqueada) "block running" else "timer paused",
         )
     }
     val juntos = "Both apps share the ${LIVRE_MS / 60_000} minutes"
