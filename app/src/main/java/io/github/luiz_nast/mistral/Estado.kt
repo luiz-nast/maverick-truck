@@ -1,7 +1,7 @@
 // O estado do Mistral, guardado no celular: ligado ou não, e a rodada — uma só, do Instagram e do YouTube juntos
 // (o dono, 10-31: pular de um site bloqueado pro outro furava o cadeado; agora os dois contam no mesmo tempo e caem
 // juntos). A tela lê daqui ([rodada], [ligado]); quem escreve é o escudo ([Escudo]). Também guarda o uso do dia por app
-// ([uso]) e o último tique com a tela ligada ([ultimoUso], [appNaFrente]), que o Chiron lê pela [FonteDoUso].
+// ([uso]) e o último tique com a tela ligada e desbloqueada ([ultimoUso], [appNaFrente]), que o Chiron lê pela [FonteDoUso].
 package io.github.luiz_nast.mistral
 
 import android.content.Context
@@ -32,7 +32,7 @@ object Estado {
     var uso: List<UsoDoDia> = emptyList()
         private set
 
-    /** O `agora` do último tique do escudo com a tela ligada (0: nunca). */
+    /** O `agora` do último tique do escudo com a tela ligada e desbloqueada (0: nunca). */
     @Volatile
     var ultimoUso = 0L
         private set
@@ -47,7 +47,7 @@ object Estado {
         uso = somarUso(uso, site, passou, agora, ZoneId.systemDefault())
     }
 
-    /** Anota que a tela estava ligada em [agora], com [pacote] na frente. Só na memória. */
+    /** Anota que a tela estava ligada e desbloqueada em [agora], com [pacote] na frente. Só na memória. */
     fun anotarTela(agora: Long, pacote: String?) {
         ultimoUso = agora
         appNaFrente = pacote.orEmpty()

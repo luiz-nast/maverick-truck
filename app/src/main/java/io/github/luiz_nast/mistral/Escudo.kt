@@ -10,7 +10,8 @@
 //
 // Pra saber que um navegador está num site bloqueado, sem serviço de acessibilidade (que o Nubank trava), o escudo é uma
 // VPN local que só observa o DNS: todas as perguntas de endereço passam por ele, que anota quais apps perguntaram pelo
-// Instagram ou pelo YouTube e manda a resposta de verdade de volta, sem mexer em nada. Nada sai por um servidor de fora.
+// Instagram ou pelo YouTube e manda a resposta de verdade de volta, só com a validade encurtada nos dois sites. Nada sai
+// por um servidor de fora.
 // Fora do túnel ficam o próprio app, os bancos e o despertador.
 package io.github.luiz_nast.mistral
 
