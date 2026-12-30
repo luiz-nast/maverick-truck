@@ -241,7 +241,7 @@ class Escudo : VpnService() {
         val etapa = etapaDaAtividade(agora)
         val antes = Estado.rodada.value
         val (depois, ejetar) = decidir(antes, emUso, etapa, agora, passou)
-        // O uso de tela que o Chiron lê: só o site visível conta (a tela de bloqueio por cima não é uso), e só com o celular desbloqueado
+        // O que o Chiron lê: o último uso, só com o celular desbloqueado; e o tempo de cada site, só o visível (a tela de bloqueio por cima não é uso)
         if (telaLigada() && !getSystemService(KeyguardManager::class.java).isKeyguardLocked) Estado.anotarTela(agora, naFrente)
         siteVisivel(emUso, ejetar)?.let { Estado.somarUso(it, passou, agora) }
         val comecou = !antes.bloqueada(agora) && depois.bloqueada(agora)
