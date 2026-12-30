@@ -87,10 +87,10 @@ class Cobertura(private val ctx: Context, private val aoUsarNavegador: () -> Uni
     }
 
     /**
-     * Mostra (ou atualiza) a tela por cima pro [site] bloqueado até [ate] (epoch, ms), ou trancado pela manhã do
-     * Tourbillon ([naManha]: sem hora, abre quando ela acabar). Sem a permissão, não faz nada.
+     * Mostra (ou atualiza) a tela por cima pro [site] bloqueado até [ate] (epoch, ms), ou trancado pela atividade do
+     * Tourbillon ([naAtividade]: sem hora, abre quando ela acabar). Sem a permissão, não faz nada.
      */
-    fun mostrar(site: Site, ate: Long, navegador: String? = null, naManha: Boolean = false) {
+    fun mostrar(site: Site, ate: Long, navegador: String? = null, naAtividade: Boolean = false) {
         if (!Settings.canDrawOverlays(ctx)) return
         if (vista == null) {
             criar()
@@ -102,9 +102,9 @@ class Cobertura(private val ctx: Context, private val aoUsarNavegador: () -> Uni
         botaoNavegador?.visibility = if (navegador != null) View.VISIBLE else View.GONE
         titulo?.escrever("${site.nome} is blocked")
         linha?.escrever(
-            if (naManha) "Tourbillon activity is on." else "Your ${LIVRE_MS / 60_000} minutes are up.",
+            if (naAtividade) "Tourbillon activity is on." else "Your ${LIVRE_MS / 60_000} minutes are up.",
         )
-        hora?.escrever(if (naManha) "Free again when the activity ends." else "Free again at ${"%tR".format(ate)}")
+        hora?.escrever(if (naAtividade) "Free again when the activity ends." else "Free again at ${"%tR".format(ate)}")
     }
 
     /** [mostrar] roda a cada segundo: o mesmo texto de novo refaria o layout da janela. */

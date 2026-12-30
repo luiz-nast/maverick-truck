@@ -3,7 +3,7 @@ package io.github.luiz_nast.mistral
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** O que o cartão da tela diz em cada estado: desligado, livre, bloqueado e na manhã do Tourbillon. */
+/** O que o cartão da tela diz em cada estado: desligado, livre, bloqueado e na atividade do Tourbillon. */
 class CadeadoTest {
     private val agora = 50_000_000L
     private val livre = Rodada(usadoMs = 150_000L)
@@ -15,7 +15,7 @@ class CadeadoTest {
     fun desligado() {
         val off = Cadeado(Apagado, 0f, "off", "Off", null)
         assertEquals(off, cadeado(bloqueada, agora, false, null))
-        // A etapa da manhã que sobrou na memória não aparece com o escudo desligado
+        // A etapa da atividade que sobrou na memória não aparece com o escudo desligado
         assertEquals(off, cadeado(livre, agora, false, Etapa.CAMINHADA))
         assertEquals(off.copy(linha = "Allow \"Usage access\" to turn it on."), cadeado(livre, agora, false, null, "Usage access"))
         // Ligado sem a permissão: não protege, então também é "Off"
@@ -38,7 +38,7 @@ class CadeadoTest {
     }
 
     @Test
-    fun naManhaOEstadoEDaEtapa() {
+    fun naAtividadeOEstadoEDaEtapa() {
         val pausado = "Tourbillon activity · timer paused"
         assertEquals(
             Cadeado(Apagado, 270f / 420, "paused", "YouTube blocked", "Instagram free", pausado),

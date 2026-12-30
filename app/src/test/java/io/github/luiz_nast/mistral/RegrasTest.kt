@@ -63,7 +63,7 @@ class RegrasTest {
         assertEquals("relógio atrasado não tira", usou3min, usou3min.descansar(-60_000L))
         val bloqueada = Rodada(LIVRE_MS, 2_000_000L)
         assertEquals("o bloqueio não encurta", bloqueada, decidir(bloqueada, null, null, 1_500_000L, 60_000).first)
-        assertEquals("de manhã fica parado", usou3min, decidir(usou3min, null, Etapa.CONVERSA, 1_000_000L, 1_000).first)
+        assertEquals("na atividade fica parado", usou3min, decidir(usou3min, null, Etapa.CONVERSA, 1_000_000L, 1_000).first)
     }
 
     @Test

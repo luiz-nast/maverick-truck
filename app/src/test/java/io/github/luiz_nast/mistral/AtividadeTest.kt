@@ -4,9 +4,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-// A bateria Tourbillon ↔ Mistral (o dono, 11-08): o que a etapa da manhã do Tourbillon muda em cada site, e a
+// A bateria Tourbillon ↔ Mistral (o dono, 11-08): o que a etapa da atividade do Tourbillon muda em cada site, e a
 // falha fechada (sem resposta, vencido, absurdo ou relógio mexido: as regras de sempre).
-class ManhaTest {
+class AtividadeTest {
     private val agora = 50_000_000L
     private val livre = Rodada(usadoMs = 3 * 60_000L)
     private val bloqueada = Rodada(LIVRE_MS, agora + 10 * 60_000L)
@@ -25,7 +25,7 @@ class ManhaTest {
             assertEquals(Site.INSTAGRAM, ejeta(Site.INSTAGRAM, Etapa.CONVERSA, r))
             assertEquals(Site.YOUTUBE, ejeta(Site.YOUTUBE, Etapa.CONVERSA, r))
         }
-        // Fora da manhã, as regras de sempre: livre na rodada livre, bloqueado na rodada bloqueada
+        // Fora da atividade, as regras de sempre: livre na rodada livre, bloqueado na rodada bloqueada
         for (site in Site.entries) {
             assertNull(ejeta(site, null, livre))
             assertEquals(site, ejeta(site, null, bloqueada))
@@ -33,7 +33,7 @@ class ManhaTest {
     }
 
     @Test
-    fun oTempoDaManhaNaoContaNosSeteMinutos() {
+    fun oTempoDaAtividadeNaoContaNosSeteMinutos() {
         var r = livre
         var t = agora
         repeat(600) { // 10 min de Instagram na caminhada
@@ -41,7 +41,7 @@ class ManhaTest {
             r = decidir(r, Site.INSTAGRAM, Etapa.CAMINHADA, t, 1_000).first
         }
         assertEquals(livre, r)
-        // Acabou a manhã: o ciclo segue de onde estava
+        // Acabou a atividade: o ciclo segue de onde estava
         assertEquals(livre.usadoMs + 1_000, decidir(r, Site.INSTAGRAM, null, t + 1_000, 1_000).first.usadoMs)
     }
 
@@ -72,9 +72,9 @@ class ManhaTest {
     }
 
     @Test
-    fun reiniciarOCelularNoMeioDaManha() {
-        // A manhã não é gravada: depois de ligar de novo, sem resposta do Tourbillon, valem as regras de sempre,
-        // com a rodada gravada (o uso de antes da manhã, que a manhã não mexeu)
+    fun reiniciarOCelularNoMeioDaAtividade() {
+        // A atividade não é gravada: depois de ligar de novo, sem resposta do Tourbillon, valem as regras de sempre,
+        // com a rodada gravada (o uso de antes da atividade, que ela não mexeu)
         var r = livre
         repeat(60) { r = decidir(r, Site.INSTAGRAM, Etapa.CAMINHADA, agora + it * 1_000L, 1_000).first }
         val depois = agora + 120_000
