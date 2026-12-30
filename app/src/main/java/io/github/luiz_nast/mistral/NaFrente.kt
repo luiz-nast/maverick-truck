@@ -18,7 +18,7 @@ internal fun naFrenteDepois(naFrente: String?, tipo: Int, pacote: String?): Stri
     else -> naFrente
 }
 
-class Uso(private val ctx: Context) {
+class NaFrente(private val ctx: Context) {
     private val historico = ctx.getSystemService(UsageStatsManager::class.java)
     private var lidoAte = System.currentTimeMillis() - 6 * 3_600_000L // na primeira vez, longe: quem já está na frente pode ter aberto há horas
     private var naFrente: String? = null

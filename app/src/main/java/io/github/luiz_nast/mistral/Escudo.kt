@@ -1,7 +1,7 @@
 // O escudo do Mistral. Ele não corta a internet de nada (o dono, 10-31: "esquece o código que bloqueia a
 // internet do app, tenta sempre fazer o app ou site cair fora"). Ele faz duas coisas:
 //
-// 1. Conta o uso. A cada segundo de tela ligada, vê qual app está na frente (Uso) e, se é o Instagram ou o YouTube (o
+// 1. Conta o uso. A cada segundo de tela ligada, vê qual app está na frente (NaFrente) e, se é o Instagram ou o YouTube (o
 //    app, ou um navegador no site), soma na rodada dos dois. Passou de 7 min, os dois ficam bloqueados 15 min pelo relógio.
 // 2. Ejeta. Enquanto um site está bloqueado e o app dele (ou um navegador no site) está na frente, a tela de bloqueio
 //    aparece por cima (Cobertura), com um botão que vai pra tela inicial. Só sobre o Instagram e o YouTube: nunca sobre
@@ -110,7 +110,7 @@ class Escudo : VpnService() {
     private val remontagens = ArrayDeque<Long>()
 
     private var ligado = false
-    private var uso: Uso? = null
+    private var leitorDaFrente: NaFrente? = null
     private val pedidos = Pedidos()
     // Quando a pessoa pede pra usar o navegador pra outra coisa, o site regrado só volta a contar se for pedido de novo
     private val cobertura by lazy { Cobertura(this) { pedidos.esquecer() } }
@@ -163,7 +163,7 @@ class Escudo : VpnService() {
                     Estado.atualizar(Estado.rodada.value.descansar(SystemClock.elapsedRealtime() - apagadaEm), gravar = false)
                 }
                 apagadaEm = 0L
-                navegadores = Uso.navegadores(this@Escudo)
+                navegadores = NaFrente.navegadores(this@Escudo)
                 handler.post(tique)
             }
             ultimoTique = 0L
@@ -207,7 +207,7 @@ class Escudo : VpnService() {
             rodando = true
             Estado.ligar(true)
             Notificacoes.tirarReligar(this) // antes do túnel: se ele falhar agora, o aviso novo fica
-            navegadores = Uso.navegadores(this)
+            navegadores = NaFrente.navegadores(this)
             registerReceiver(tela, IntentFilter(Intent.ACTION_SCREEN_ON).apply { addAction(Intent.ACTION_SCREEN_OFF) })
             runCatching { getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(rede) }
             ultimoTique = 0L
@@ -227,8 +227,8 @@ class Escudo : VpnService() {
         val agora = System.currentTimeMillis()
         val passou = if (ultimoTique == 0L) 0L else agora - ultimoTique
         ultimoTique = agora
-        if (uso == null && Uso.liberado(this)) uso = Uso(this)
-        val naFrente = if (telaLigada()) uso?.naFrente() else null
+        if (leitorDaFrente == null && NaFrente.liberado(this)) leitorDaFrente = NaFrente(this)
+        val naFrente = if (telaLigada()) leitorDaFrente?.naFrente() else null
         if (naFrente != ultimoNaFrente) {
             ultimoNaFrente = naFrente
             naFrenteDesde = agora
@@ -450,8 +450,8 @@ class Escudo : VpnService() {
     private fun atualizarNotificacao(agora: Long, rodada: Rodada, etapa: Etapa?, forcar: Boolean) {
         if (!forcar && agora - notificadoEm < NOTIFICAR_MS) return
         notificadoEm = agora
-        val usoLiberado = Uso.liberado(this)
-        if (!usoLiberado) uso = null // sem a permissão, ele repetiria pra sempre o último app; volta com ela ([avancar])
+        val usoLiberado = NaFrente.liberado(this)
+        if (!usoLiberado) leitorDaFrente = null // sem a permissão, ele repetiria pra sempre o último app; volta com ela ([avancar])
         val texto = oQueFalta(usoLiberado, Settings.canDrawOverlays(this), dnsParticular(this), temTunel = tunel != null) ?: when {
             etapa != null -> "Tourbillon activity · ${etapa.texto}"
             rodada.bloqueada(agora) -> "Instagram & YouTube blocked · ${mmss(rodada.restanteMs(agora))} left"

@@ -179,7 +179,7 @@ private fun Tela(onLigar: () -> Unit) {
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { voltas++ }
     val permissoes = remember(voltas) {
         listOf(
-            Permissao("Usage access", "To know when Instagram or YouTube is open.", Uso.liberado(ctx), essencial = true) {
+            Permissao("Usage access", "To know when Instagram or YouTube is open.", NaFrente.liberado(ctx), essencial = true) {
                 ctx.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
             },
             Permissao("Display over other apps", "Shows the block screen over both apps.", Settings.canDrawOverlays(ctx), essencial = true) {

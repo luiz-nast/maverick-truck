@@ -151,7 +151,7 @@ Most app blockers watch the screen through an accessibility service and press Ho
 | `Pedidos.kt` | Who asked the DNS for what, kept per app; pure, tested (`PedidosTest`) |
 | `Dns.kt` | Pure packet work, tested: read a DNS question from an IPv4/UDP packet (`lerPerguntaDns`), the question name, the 10 s TTL rewrite (`encurtarTtl`), build an IPv4/UDP packet with both checksums |
 | `Escudo.kt` | The `VpnService`: the 1 s tick (usage, rounds, notices, the cover), the DNS-only tunnel (never blocks; rebuilt only if its reader dies or it does not come up), the reader thread (`Os.poll`), forwarding to the real DNS through protected sockets (re-read on every network change), who asked (`getConnectionOwnerUid`) |
-| `Uso.kt` | Which app is on screen (`UsageStatsManager.queryEvents`; the rule, `naFrenteDepois`, is tested), whether usage access is granted, which apps are browsers |
+| `NaFrente.kt` | Which app is on screen (`UsageStatsManager.queryEvents`; the rule, `naFrenteDepois`, is tested), whether usage access is granted, which apps are browsers |
 | `Estado.kt` | What is saved on the phone: on/off, the single shared round (Instagram + YouTube) and the usage of the day; the screen reads it as `StateFlow` |
 | `FonteDoUso.kt` | The read-only provider that opens the usage of the day (`/dias`) and the last use of the phone (`/celular`) to Chiron, behind the signature permission `USO` |
 | `Notificacoes.kt` | The ongoing status notification (the time used, or what is missing: `oQueFalta`, tested) and the "blocked" heads-up |
