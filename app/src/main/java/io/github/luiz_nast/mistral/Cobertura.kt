@@ -100,11 +100,11 @@ class Cobertura(private val ctx: Context, private val aoUsarNavegador: () -> Uni
         }
         navegadorNaTela = navegador
         botaoNavegador?.visibility = if (navegador != null) View.VISIBLE else View.GONE
-        titulo?.escrever("${site.nome} is blocked")
-        linha?.escrever(
-            if (naAtividade) "Tourbillon activity is on." else "Your ${LIVRE_MS / 60_000} minutes are up.",
-        )
-        hora?.escrever(if (naAtividade) "Free again when the activity ends." else "Free again at ${"%tR".format(ate)}")
+        titulo?.escrever("▬ ${site.nome} blocked")
+        titulo?.contentDescription = "${site.nome} blocked"
+        linha?.escrever(if (naAtividade) "FREE AFTER" else "FREE AT")
+        hora?.escrever(if (naAtividade) "Tourbillon" else "%tR".format(ate))
+        hora?.textSize = if (naAtividade) 32f else 48f // o nome não cabe no tamanho da hora com a letra grande
     }
 
     /** [mostrar] roda a cada segundo: o mesmo texto de novo refaria o layout da janela. */
@@ -147,16 +147,19 @@ class Cobertura(private val ctx: Context, private val aoUsarNavegador: () -> Uni
             gravity = Gravity.CENTER
         }
         titulo = texto(28f, 900)
-        linha = texto(16f, 400).apply { setPadding(0, dp(8), 0, 0) }
-        hora = texto(22f, 700)
+        linha = texto(13f, 700).apply {
+            setPadding(0, dp(16), 0, 0)
+            setTextColor(Corpo.toArgb())
+        }
+        hora = texto(48f, 900)
         // Só no navegador: usar o navegador pra outra coisa (o dono, 10-31: sem isto, depois do limite era difícil usar o Chrome)
-        botaoNavegador = botao("Use the browser for something else", cheio = false) { usarONavegador() }.apply { visibility = View.GONE }
+        botaoNavegador = botao("Browse something else", cheio = false) { usarONavegador() }.apply { visibility = View.GONE }
         val coluna = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
             addView(titulo)
             addView(linha)
             addView(hora)
-            addView(botao("Leave", cheio = true) { paraOInicio() }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(24) })
+            addView(botao("Go home", cheio = true) { paraOInicio() }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(24) })
             addView(botaoNavegador, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16) })
         }
         val rolagem = ScrollView(ctx).apply { addView(coluna) } // deitado com letra enorme, a coluna não cabe

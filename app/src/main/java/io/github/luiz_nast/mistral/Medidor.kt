@@ -32,7 +32,7 @@ class Medidor(private val ctx: Context) {
             else -> Vermelho
         }
         selo?.apply {
-            text = "${site.nome}  ${mmss(usadoMs)} / ${mmss(totalMs)}"
+            text = "● ${site.nome} · ${mmss(totalMs - usadoMs)} left"
             (background as? GradientDrawable)?.setStroke(dp(1.5f), cor.toArgb())
         }
     }

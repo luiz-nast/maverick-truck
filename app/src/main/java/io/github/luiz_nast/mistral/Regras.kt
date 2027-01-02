@@ -98,11 +98,14 @@ data class Rodada(val usadoMs: Long = 0L, val bloqueadoAte: Long = 0L) {
  * A etapa da atividade do Tourbillon, que manda nos sites enquanto dura (o dono, 11-08): na caminhada o
  * Instagram fica [livre], na câmera o YouTube, na conversa nenhum. O outro site fica trancado (a tela de bloqueio).
  */
-enum class Etapa(val livre: Site?, val texto: String) {
-    CONVERSA(null, "Instagram & YouTube blocked"),
-    CAMINHADA(Site.INSTAGRAM, "Instagram free, YouTube blocked"),
-    CAMERA(Site.YOUTUBE, "YouTube free, Instagram blocked"),
+enum class Etapa(val livre: Site?) {
+    CONVERSA(null),
+    CAMINHADA(Site.INSTAGRAM),
+    CAMERA(Site.YOUTUBE),
 }
+
+/** Os dois sites na etapa, o livre primeiro, com a marca de cada um. */
+internal fun Etapa.linhas() = Site.entries.sortedBy { it != livre }.map { if (it == livre) "● ${it.nome} free" else "▬ ${it.nome} blocked" }
 
 /** O "vale até" do Tourbillon mais longe que isto no futuro é erro ou relógio mexido: não vale. */
 const val VALE_ATE_MAX_MS = 5 * 60_000L

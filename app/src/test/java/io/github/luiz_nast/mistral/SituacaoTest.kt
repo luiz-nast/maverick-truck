@@ -11,43 +11,39 @@ class SituacaoTest {
 
     private fun hora(t: Long) = "%tR".format(t)
 
+    private val juntos = "Instagram\u00a0· YouTube"
+
     @Test
     fun desligado() {
-        val off = Situacao(Apagado, 0f, "off", "Nothing is blocked", null)
+        val off = Situacao(Apagado, 0f, "—", "Not limited", juntos)
         assertEquals(off, situacao(bloqueada, agora, false, null))
         // A etapa da atividade que sobrou na memória não aparece com o escudo desligado
         assertEquals(off, situacao(livre, agora, false, Etapa.CAMINHADA))
-        assertEquals(off.copy(linha = "Allow \"Usage access\" to turn it on."), situacao(livre, agora, false, null, "Usage access"))
+        assertEquals(off.copy(nota = "Allow Usage access ↓"), situacao(livre, agora, false, null, "Usage access"))
         // Ligado sem a permissão: não protege, então também nada é bloqueado
-        assertEquals(off.copy(linha = "Allow \"Usage access\" to turn it on."), situacao(livre, agora, true, null, "Usage access"))
+        assertEquals(off.copy(nota = "Allow Usage access ↓"), situacao(livre, agora, true, null, "Usage access"))
     }
 
     @Test
     fun livreMostraQuantoSobra() {
-        val juntos = "Both apps share the 7 minutes"
-        assertEquals(Situacao(Texto, 1f, "7:00", "Free", "0:00 of 7:00 used", juntos), situacao(Rodada(), agora, true, null))
-        assertEquals(Situacao(Texto, 270f / 420, "4:30", "Free", "2:30 of 7:00 used", juntos), situacao(livre, agora, true, null))
+        assertEquals(Situacao(Texto, 1f, "7:00", "● Free", juntos), situacao(Rodada(), agora, true, null))
+        assertEquals(Situacao(Texto, 270f / 420, "4:30", "● Free", juntos), situacao(livre, agora, true, null))
     }
 
     @Test
     fun bloqueadoMostraQuantoFalta() {
         assertEquals(
-            Situacao(Vermelho, 10f / 15, "10:00", "Blocked", "Free again at ${hora(bloqueada.bloqueadoAte)}", "Both apps share the 7 minutes"),
+            Situacao(Vermelho, 10f / 15, "10:00", "▬ Blocked", juntos, "Free at ${hora(bloqueada.bloqueadoAte)}"),
             situacao(bloqueada, agora, true, null),
         )
     }
 
     @Test
     fun naAtividadeOEstadoEDaEtapa() {
-        val pausado = "Tourbillon activity · timer paused"
-        assertEquals(
-            Situacao(Apagado, 270f / 420, "paused", "YouTube blocked", "Instagram free", pausado),
-            situacao(livre, agora, true, Etapa.CAMINHADA),
-        )
-        assertEquals(Situacao(Apagado, 270f / 420, "paused", "Instagram blocked", "YouTube free", pausado), situacao(livre, agora, true, Etapa.CAMERA))
-        assertEquals(
-            Situacao(Apagado, 10f / 15, "10:00", "Blocked", null, "Tourbillon activity · block running"),
-            situacao(bloqueada, agora, true, Etapa.CONVERSA),
-        )
+        fun cartao(fracao: Float, centro: String, primeira: String, segunda: String) =
+            Situacao(Apagado, fracao, centro, "Tourbillon", primeira, segunda)
+        assertEquals(cartao(270f / 420, "paused", "● Instagram free", "▬ YouTube blocked"), situacao(livre, agora, true, Etapa.CAMINHADA))
+        assertEquals(cartao(270f / 420, "paused", "● YouTube free", "▬ Instagram blocked"), situacao(livre, agora, true, Etapa.CAMERA))
+        assertEquals(cartao(10f / 15, "10:00", "▬ Instagram blocked", "▬ YouTube blocked"), situacao(bloqueada, agora, true, Etapa.CONVERSA))
     }
 }

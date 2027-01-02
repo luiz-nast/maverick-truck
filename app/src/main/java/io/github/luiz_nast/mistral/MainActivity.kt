@@ -76,9 +76,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.Icon
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.aspectRatio
@@ -97,6 +95,9 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.foundation.shape.CircleShape
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -143,7 +144,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-/** Uma permissão da lista: [ok] ou o botão que leva até ela. Sem uma [essencial], nada é bloqueado. */
+/** Uma permissão da lista: [ok], ou a linha com o botão que leva até ela. Sem uma [essencial], nada é bloqueado. */
 private class Permissao(val nome: String, val pra: String, val ok: Boolean, val essencial: Boolean = false, val abrir: () -> Unit)
 
 private fun notificacoesOk(ctx: Context) = ctx.getSystemService(NotificationManager::class.java).areNotificationsEnabled()
@@ -184,17 +185,17 @@ private fun Tela(onLigar: () -> Unit) {
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { voltas++ }
     val permissoes = remember(voltas) {
         listOf(
-            Permissao("Usage access", "To know when Instagram or YouTube is open.", NaFrente.temAcessoAoUso(ctx), essencial = true) {
+            Permissao("Usage access", "To see the open app", NaFrente.temAcessoAoUso(ctx), essencial = true) {
                 ctx.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
             },
-            Permissao("Display over other apps", "Shows the block screen over both apps.", Settings.canDrawOverlays(ctx), essencial = true) {
+            Permissao("Display over other apps", "For the block screen", Settings.canDrawOverlays(ctx), essencial = true) {
                 ctx.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, "package:${ctx.packageName}".toUri()))
             },
-            Permissao("Notifications", "For the \"blocked\" notice.", notificacoesOk(ctx)) {
+            Permissao("Notifications", "For block notices", notificacoesOk(ctx)) {
                 // Direto na tela do Android: depois de duas recusas ele não mostra mais a pergunta
                 ctx.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName))
             },
-            Permissao("Unrestricted battery", "So Android does not stop Mistral.", bateriaOk(ctx)) {
+            Permissao("Unrestricted battery", "So it keeps running", bateriaOk(ctx)) {
                 ctx.startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, "package:${ctx.packageName}".toUri()))
             },
         )
@@ -209,10 +210,7 @@ private fun Tela(onLigar: () -> Unit) {
             .verticalScroll(rememberScrollState()).navigationBarsPadding().padding(Medida.tela),
     ) {
         Text("Mistral", color = Texto, style = MaterialTheme.typography.headlineMedium)
-        Text(
-            "${LIVRE_MS / 60_000}\u00a0min of Instagram and YouTube, then a ${BLOQUEIO_MS / 60_000}\u00a0min break.",
-            color = Corpo,
-        )
+        Text("${LIVRE_MS / 60_000}\u00a0min use · ${BLOQUEIO_MS / 60_000}\u00a0min break", color = Corpo, style = MaterialTheme.typography.bodyMedium)
         Spacer(Modifier.height(20.dp))
         CartaoDaSituacao(situacao(rodada, agora, ligado, atividade, falta)) {
             // Na atividade quem manda é o Tourbillon: a chave fica presa. Sem uma permissão essencial, só dá para desligar
@@ -220,17 +218,27 @@ private fun Tela(onLigar: () -> Unit) {
         }
         if (particular != null) {
             Spacer(Modifier.height(12.dp))
-            Aviso(
-                "Private DNS is set to $particular. With it, sites in the browser get through. Set it to Automatic: " +
-                    "Settings › Connections › More connection settings › Private DNS.",
+            Aviso("Browser not limited · Private DNS $particular\nSet Private DNS to Automatic")
+        }
+        if (faltam.isNotEmpty()) {
+            Secao("MISSING")
+            Column(verticalArrangement = Arrangement.spacedBy(24.dp)) { for (p in faltam) LinhaDePermissao(p) }
+        }
+        Secao("BLOCK SCREEN")
+        // Os títulos de 48dp já trazem o respiro de cima
+        Column(Modifier.fillMaxWidth().background(Cartao, MaterialTheme.shapes.medium).padding(start = Medida.dentroCartao, end = Medida.dentroCartao, top = 4.dp, bottom = 8.dp)) {
+            CartaoDeMusicas(voltas)
+            HorizontalDivider(Modifier.padding(vertical = 8.dp), color = Apagado.copy(alpha = 0.4f))
+            CartaoDeFotos()
+        }
+        if (dadas.isNotEmpty()) {
+            Spacer(Modifier.height(Medida.antesDeSecao))
+            // Os espaços de dentro do nome não quebram: a linha só vira nos pontos
+            Text(
+                "Allowed: " + dadas.joinToString("\u00a0· ") { it.nome.replace(' ', '\u00a0') },
+                color = Corpo, style = MaterialTheme.typography.bodyMedium,
             )
         }
-        Permissoes("MISSING PERMISSIONS", faltam)
-        Secao("BLOCK SCREEN")
-        CartaoDeMusicas(voltas)
-        Spacer(Modifier.height(Medida.entreCartoes))
-        CartaoDeFotos()
-        Permissoes(if (faltam.isEmpty()) "PERMISSIONS" else "ALLOWED", dadas)
         Spacer(Modifier.height(Medida.entreCartoes))
         // As licenças das fotos de carro pedem o crédito: a lista está no endereço, não na tela (o dono, 01-01)
         val enderecos = LocalUriHandler.current
@@ -251,10 +259,27 @@ private fun Secao(titulo: String) {
 
 /** O botão secundário: só o contorno. */
 @Composable
-private fun Contorno(onClick: () -> Unit, enabled: Boolean = true, conteudo: @Composable RowScope.() -> Unit) = TextButton(
-    onClick = onClick, enabled = enabled, border = BorderStroke(1.dp, Apagado), contentPadding = ButtonDefaults.ContentPadding,
+private fun Contorno(onClick: () -> Unit, conteudo: @Composable RowScope.() -> Unit) = TextButton(
+    onClick = onClick, border = BorderStroke(1.dp, Apagado), contentPadding = ButtonDefaults.ContentPadding,
     content = conteudo,
 )
+
+/** O título de uma parte do cartão e o "+ Add" dela; sem [aoAdicionar], só o título. */
+@Composable
+private fun Cabecalho(titulo: String, quantos: Int, ocupado: Boolean, aoAdicionar: (() -> Unit)?) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            if (quantos > 0) "$titulo · $quantos" else titulo,
+            color = Texto, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f),
+        )
+        if (aoAdicionar != null) {
+            TextButton(
+                onClick = aoAdicionar, enabled = !ocupado, contentPadding = PaddingValues(start = 12.dp),
+                colors = ButtonDefaults.textButtonColors(disabledContentColor = Corpo),
+            ) { Text(if (ocupado) "Adding…" else "+ Add", Modifier.semantics { contentDescription = if (ocupado) "Adding $titulo" else "Add $titulo" }) }
+        }
+    }
+}
 
 /**
  * As músicas da tela de bloqueio: a biblioteca dividida com o Tourbillon. Adiciona (um áudio do celular) e apaga
@@ -277,58 +302,42 @@ private fun CartaoDeMusicas(voltas: Int) {
         ocupado = true
         escopo.launch {
             val ok = withContext(Dispatchers.IO) { Musicas.adicionar(ctx, uri) }
-            if (!ok) Toast.makeText(ctx, "Could not add that file.", Toast.LENGTH_LONG).show()
+            if (!ok) Toast.makeText(ctx, "Not added · try another file", Toast.LENGTH_LONG).show()
             ocupado = false
             recarga++
         }
     }
-    Column(Modifier.fillMaxWidth().background(Cartao, MaterialTheme.shapes.medium).padding(Medida.dentroCartao)) {
-        Text("Music", color = Texto, style = MaterialTheme.typography.titleMedium)
-        val lista = nomes
-        if (carregou && lista == null) {
-            Text(
-                "Open Tourbillon to choose songs.",
-                color = Corpo, style = MaterialTheme.typography.bodyMedium,
-            )
-        } else {
-            Text(
-                "Plays on the block screen.",
-                color = Corpo, style = MaterialTheme.typography.bodyMedium,
-            )
-            Spacer(Modifier.height(8.dp))
-            when {
-                !carregou -> Text("Loading…", color = Corpo, style = MaterialTheme.typography.bodyMedium)
-                lista.isNullOrEmpty() -> Text(
-                    "No songs yet.", color = Corpo, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(bottom = 8.dp),
-                )
-                else -> for (nome in lista) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(nome, color = Texto, modifier = Modifier.weight(1f))
-                        // Sem margem no fim: a palavra acaba na margem do cartão
-                        TextButton(onClick = { apagar = nome }, contentPadding = PaddingValues(start = 12.dp)) { Text("Delete", color = Texto) }
-                    }
-                }
-            }
-            if (carregou) {
-                Contorno(onClick = { escolher.launch(arrayOf("audio/*")) }, enabled = !ocupado) { Text(if (ocupado) "Adding…" else "+ Add song") }
+    val lista = nomes
+    Cabecalho("Music", lista?.size ?: 0, ocupado, { escolher.launch(arrayOf("audio/*")) }.takeIf { carregou && lista != null })
+    if (!carregou || lista.isNullOrEmpty()) {
+        Text(
+            if (!carregou) "…" else if (lista == null) "Install or open Tourbillon" else "—",
+            color = Corpo, style = MaterialTheme.typography.bodyMedium,
+        )
+    } else {
+        for (nome in lista) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(nome, color = Texto, modifier = Modifier.weight(1f))
+                // Sem margem no fim: a palavra acaba na margem do cartão
+                TextButton(onClick = { apagar = nome }, contentPadding = PaddingValues(start = 12.dp)) { Text("Delete", color = Texto) }
             }
         }
     }
     apagar?.let { nome ->
         Confirmar(
-            "Delete $nome?", "It leaves the shared library: Mistral and Tourbillon both lose it.", "Delete",
+            "Delete this song?", "$nome\nAlso from Tourbillon", "Delete",
             aoFechar = { apagar = null },
         ) {
             escopo.launch {
                 val ok = withContext(Dispatchers.IO) { Musicas.apagar(ctx, nome) }
-                if (!ok) Toast.makeText(ctx, "Not deleted. An alarm in Tourbillon may be using it.", Toast.LENGTH_LONG).show()
+                if (!ok) Toast.makeText(ctx, "Not deleted — a Tourbillon alarm may use it", Toast.LENGTH_LONG).show()
                 recarga++
             }
         }
     }
 }
 
-/** As fotos da galeria no carrossel da tela de bloqueio, junto com os carros. Toque numa foto pra tirar. */
+/** As fotos da galeria no carrossel da tela de bloqueio, junto com os carros. Toque numa foto (o × avisa) pra tirar. */
 @Composable
 private fun CartaoDeFotos() {
     val ctx = LocalContext.current
@@ -342,17 +351,13 @@ private fun CartaoDeFotos() {
         ocupado = true
         escopo.launch {
             val falhas = withContext(Dispatchers.IO) { uris.count { !Fotos.adicionar(ctx, it) } }
-            if (falhas > 0) Toast.makeText(ctx, "$falhas ${if (falhas == 1) "photo" else "photos"} could not be added.", Toast.LENGTH_LONG).show()
+            if (falhas > 0) Toast.makeText(ctx, "$falhas ${if (falhas == 1) "photo" else "photos"} not added · try again", Toast.LENGTH_LONG).show()
             ocupado = false
         }
     }
-    Column(Modifier.fillMaxWidth().background(Cartao, MaterialTheme.shapes.medium).padding(Medida.dentroCartao)) {
-        Text("Photos", color = Texto, style = MaterialTheme.typography.titleMedium)
-        Text(
-            if (fotos.isEmpty()) "Shown on the block screen with the cars." else "Tap a photo to remove it.",
-            color = Corpo, style = MaterialTheme.typography.bodyMedium,
-        )
-        Spacer(Modifier.height(8.dp))
+    Column(Modifier.fillMaxWidth()) {
+        Cabecalho("Photos", fotos.size, ocupado) { escolher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+        if (fotos.isEmpty()) Text("Cars only", color = Corpo, style = MaterialTheme.typography.bodyMedium)
         for (linha in fotos.chunked(4)) {
             Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (f in linha) {
@@ -365,13 +370,10 @@ private fun CartaoDeFotos() {
                 repeat(4 - linha.size) { Spacer(Modifier.weight(1f)) }
             }
         }
-        Contorno(
-            onClick = { escolher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, enabled = !ocupado,
-        ) { Text(if (ocupado) "Adding…" else "+ Add from gallery") }
     }
     apagar?.let { f ->
         Confirmar(
-            "Remove this photo?", "It leaves the block screen. The original stays in your gallery.", "Remove",
+            "Remove this photo?", "Stays in the gallery", "Remove",
             aoFechar = { apagar = null },
         ) { escopo.launch { withContext(Dispatchers.IO) { Fotos.apagar(f) } } }
     }
@@ -407,35 +409,37 @@ private fun Miniatura(f: File, modifier: Modifier) {
         imagem?.let {
             Image(it, "Your photo", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().clip(MaterialTheme.shapes.small))
         }
+        // Só o desenho: o toque é o da foto inteira, maior que 48dp
+        Box(Modifier.align(Alignment.TopEnd).padding(4.dp).size(24.dp).background(Fundo, CircleShape), contentAlignment = Alignment.Center) {
+            Text("×", color = Texto, fontSize = 16.sp, lineHeight = 16.sp, modifier = Modifier.clearAndSetSemantics {})
+        }
     }
 }
 
 /** O que o cartão mostra: a cor e a fração do anel, o meio dele, o estado, a linha de baixo e a nota. */
-internal data class Situacao(val cor: Color, val fracao: Float, val centro: String, val estado: String, val linha: String?, val nota: String? = null)
+internal data class Situacao(val cor: Color, val fracao: Float, val centro: String, val estado: String, val linha: String, val nota: String? = null)
 
-/** [falta]: a permissão sem a qual nada é bloqueado, se alguma. */
+/** [falta]: a permissão sem a qual nada é bloqueado, se alguma. ● é livre, ▬ é bloqueado, em todo lugar. */
 internal fun situacao(rodada: Rodada, agora: Long, ligado: Boolean, atividade: Etapa?, falta: String? = null): Situacao {
-    if (!ligado || falta != null) return Situacao(Apagado, 0f, "off", "Nothing is blocked", falta?.let { "Allow \"$it\" to turn it on." })
+    val juntos = Site.entries.joinToString("\u00a0· ") { it.nome } // o ponto não abre a segunda linha
+    if (!ligado || falta != null) return Situacao(Apagado, 0f, "—", "Not limited", juntos, falta?.let { "Allow $it ↓" })
     val bloqueada = rodada.bloqueada(agora)
     val restante = rodada.restanteMs(agora)
     val fracao = restante.toFloat() / if (bloqueada) BLOQUEIO_MS else LIVRE_MS
-    // Na atividade quem manda nos sites é o Tourbillon: "Free" ou "Blocked" da rodada mentiria
+    // Na atividade quem manda nos sites é o Tourbillon: "Free" ou "Blocked" da rodada mentiria. O bloqueio, pelo relógio, segue
     if (atividade != null) {
-        return Situacao(
-            Apagado, fracao, if (bloqueada) mmss(restante) else "paused",
-            Site.entries.singleOrNull { atividade.livre != null && it != atividade.livre }?.let { "${it.nome} blocked" } ?: "Blocked",
-            atividade.livre?.let { "${it.nome} free" },
-            // O bloqueio é pelo relógio: na atividade ele segue
-            "Tourbillon activity · " + if (bloqueada) "block running" else "timer paused",
-        )
+        val (primeira, segunda) = atividade.linhas()
+        return Situacao(Apagado, fracao, if (bloqueada) mmss(restante) else "paused", "Tourbillon", primeira, segunda)
     }
-    val juntos = "Both apps share the ${LIVRE_MS / 60_000} minutes"
     return if (bloqueada) {
-        Situacao(Vermelho, fracao, mmss(restante), "Blocked", "Free again at ${"%tR".format(rodada.bloqueadoAte)}", juntos)
+        Situacao(Vermelho, fracao, mmss(restante), "▬ Blocked", juntos, "Free at ${"%tR".format(rodada.bloqueadoAte)}")
     } else {
-        Situacao(Texto, fracao, mmss(restante), "Free", "${mmss(rodada.usadoMs)} of ${mmss(LIVRE_MS)} used", juntos)
+        Situacao(Texto, fracao, mmss(restante), "● Free", juntos)
     }
 }
+
+/** O leitor de tela não soletra a marca. */
+private fun Modifier.semMarca(texto: String) = semantics { contentDescription = texto.trimStart('●', '▬', ' ') }
 
 @Composable
 private fun CartaoDaSituacao(c: Situacao, chave: @Composable () -> Unit) = Column(
@@ -452,9 +456,9 @@ private fun CartaoDaSituacao(c: Situacao, chave: @Composable () -> Unit) = Colum
         }
         Spacer(Modifier.width(16.dp))
         Column {
-            Text(c.estado, color = Texto, style = MaterialTheme.typography.titleMedium)
-            c.linha?.let { Text(it, color = Texto) }
-            c.nota?.let { Text(it, color = Corpo, style = MaterialTheme.typography.bodyMedium) }
+            Text(c.estado, Modifier.semMarca(c.estado), color = Texto, style = MaterialTheme.typography.titleMedium)
+            Text(c.linha, Modifier.semMarca(c.linha), color = Texto)
+            c.nota?.let { Text(it, Modifier.semMarca(it), color = Corpo, style = MaterialTheme.typography.bodyMedium) }
         }
     }
     HorizontalDivider(color = Apagado.copy(alpha = 0.4f))
@@ -469,9 +473,11 @@ private fun Chave(ligada: Boolean, presa: Boolean, enabled: Boolean, aoMudar: (B
         Modifier.fillMaxWidth().toggleable(ligada, enabled = toca, role = Role.Switch, onValueChange = aoMudar).heightIn(min = Medida.botao),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // O leitor de tela já diz "on" ou "off" pela chave: dele, só o nome
         Text(
-            if (presa) "Locked on by Tourbillon" else if (ligada) "Limit on" else "Limit off",
-            color = if (toca) Texto else Corpo, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f),
+            "Limit · " + if (presa) "Locked by Tourbillon" else if (ligada) "On" else "Off",
+            color = if (toca) Texto else Corpo, fontWeight = FontWeight.Bold,
+            modifier = Modifier.weight(1f).padding(end = 8.dp).semantics { contentDescription = if (presa) "Limit, locked by Tourbillon" else "Limit" },
         )
         Switch(
             ligada, onCheckedChange = null, enabled = toca,
@@ -497,27 +503,15 @@ private fun Anel(fracao: Float, cor: Color, modifier: Modifier) {
     }
 }
 
-/** Uma seção de permissões; vazia, nem o título aparece. */
-@Composable
-private fun Permissoes(titulo: String, lista: List<Permissao>) {
-    if (lista.isEmpty()) return
-    Secao(titulo)
-    Column(verticalArrangement = Arrangement.spacedBy(24.dp)) { for (p in lista) LinhaDePermissao(p) }
-}
-
+/** Uma permissão que falta, com o motivo e o botão. */
 @Composable
 private fun LinhaDePermissao(p: Permissao) {
-    // Dada, o leitor de tela lê a linha de uma vez; faltando, o botão continua separado
-    Row(Modifier.semantics(mergeDescendants = p.ok) {}.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(end = 8.dp)) {
             Text(p.nome, color = Texto, fontWeight = FontWeight.Bold)
             Text(p.pra, color = Corpo, style = MaterialTheme.typography.bodyMedium)
         }
-        when {
-            p.ok -> Icon(painterResource(R.drawable.ic_certo), "Allowed", tint = Corpo)
-            p.essencial -> Button(onClick = p.abrir, colors = coresCheias()) { Text("Allow") }
-            else -> Contorno(p.abrir) { Text("Allow") }
-        }
+        if (p.essencial) Button(onClick = p.abrir, colors = coresCheias()) { Text("Allow") } else Contorno(p.abrir) { Text("Allow") }
     }
 }
 

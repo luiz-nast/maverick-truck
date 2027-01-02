@@ -290,7 +290,7 @@ class Escudo : VpnService() {
         }
         val etapa = respostaDoTourbillon?.let { (nome, valeAte) -> etapaQueVale(nome, valeAte, agora) }
         if (etapa != Estado.atividade.value) {
-            Log.i(TAG, "Escudo: atividade do Tourbillon: ${etapa?.let { "$it (${it.texto})" } ?: "acabou, as regras de sempre"}")
+            Log.i(TAG, "Escudo: atividade do Tourbillon: ${etapa?.let { it.name } ?: "acabou, as regras de sempre"}")
             Estado.atividade.value = etapa
         }
         return etapa
@@ -462,9 +462,9 @@ class Escudo : VpnService() {
         val temAcessoAoUso = NaFrente.temAcessoAoUso(this)
         if (!temAcessoAoUso) leitorDaFrente = null // sem a permissão, ele repetiria pra sempre o último app; volta com ela ([avancar])
         val texto = oQueFalta(temAcessoAoUso, Settings.canDrawOverlays(this), dnsParticular(this), temTunel = tunel != null) ?: when {
-            etapa != null -> "Tourbillon activity · ${etapa.texto}"
-            rodada.bloqueada(agora) -> "Instagram & YouTube blocked · ${mmss(rodada.restanteMs(agora))} left"
-            else -> "Instagram & YouTube · ${mmss(rodada.usadoMs)} of ${mmss(LIVRE_MS)} used"
+            etapa != null -> "Tourbillon · ${etapa.linhas().joinToString(" · ")}"
+            rodada.bloqueada(agora) -> "▬ Blocked · ${mmss(rodada.restanteMs(agora))} left"
+            else -> "● Free · ${mmss(rodada.restanteMs(agora))} left"
         }
         if (texto == ultimoTexto && !forcar) return
         ultimoTexto = texto

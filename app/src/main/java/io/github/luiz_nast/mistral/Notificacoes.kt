@@ -12,10 +12,10 @@ import androidx.core.app.NotificationCompat
 
 /** O que impede o escudo ligado de proteger, do pior pro menor, no texto da notificação fixa; null: nada falta. */
 internal fun oQueFalta(temAcessoAoUso: Boolean, podeCobrir: Boolean, dnsParticular: String?, temTunel: Boolean): String? = when {
-    !temAcessoAoUso -> "Not protecting: usage access is off. Tap to fix."
-    !podeCobrir -> "Not blocking: Display over other apps is off. Tap to fix."
-    dnsParticular != null -> "Browsers get through: Private DNS is $dnsParticular. Tap to fix."
-    !temTunel -> "Browsers get through: the tunnel is down. Trying again…"
+    !temAcessoAoUso -> "Not protecting — tap to allow Usage access"
+    !podeCobrir -> "Not blocking — tap to allow Display over other apps"
+    dnsParticular != null -> "Browser not limited — set Private DNS to Automatic"
+    !temTunel -> "Browser not limited — reconnecting…"
     else -> null
 }
 
@@ -31,13 +31,13 @@ object Notificacoes {
         val nm = ctx.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(
             NotificationChannel(CANAL_ESTADO, "Status", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "Time used by Instagram and YouTube, while Mistral is on"
+                description = "Instagram · YouTube time"
                 setShowBadge(false)
             },
         )
         nm.createNotificationChannel(
             NotificationChannel(CANAL_BLOQUEIO, "Blocks", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "When Instagram or YouTube gets blocked"
+                description = "Block notices"
             },
         )
     }
@@ -64,7 +64,7 @@ object Notificacoes {
     /** O [site] está bloqueado até [ate] (epoch): o aviso por cima, que some sozinho quando o bloqueio acaba. */
     fun avisarBloqueio(ctx: Context, site: Site, ate: Long) {
         val hora = "%tR".format(ate)
-        val aviso = base(ctx, CANAL_BLOQUEIO, "${site.nome} blocked", "Your ${LIVRE_MS / 60_000} minutes are up. Free again at $hora.")
+        val aviso = base(ctx, CANAL_BLOQUEIO, "▬ ${site.nome} blocked", "Free at $hora")
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_STATUS)
             .setAutoCancel(true)
@@ -81,7 +81,7 @@ object Notificacoes {
 
     /** O escudo caiu (a VPN foi tirada, a permissão dela sumiu, ou o Android não o deixou de pé): tocar abre o app pra religar. */
     fun avisarReligar(ctx: Context) {
-        val aviso = base(ctx, CANAL_BLOQUEIO, "Mistral is off", "Instagram and YouTube are not limited. Tap to turn it back on.")
+        val aviso = base(ctx, CANAL_BLOQUEIO, "Mistral is off", "Tap to turn on")
             .setAutoCancel(true)
             .build()
         notificar(ctx, ID_RELIGAR, aviso)
