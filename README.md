@@ -79,7 +79,7 @@ flowchart LR
 
 1. **It counts, it does not cut.** Every second the screen is on, the shield sees which app is in front. If it is Instagram or YouTube (the app, or a browser on the site), it adds to the round the two share. At 7 minutes both are blocked for 15 minutes by the clock. Your internet is never touched.
 2. **A floating counter while you scroll.** While Instagram or YouTube is in front and still free, a small pill shows the shared time, "YouTube 5:12 / 7:00", its border going from grey to rust as it fills (`Medidor`) — the same idea as the desktop Maverick's counter. You can drag it anywhere and it stays there; it shows only over those apps and a browser on those sites.
-3. **Blocked means you are thrown out.** While a site is blocked and its app is in front, a full-screen cover appears over it, with a carousel in the background: very luxurious cars (freely licensed photos from Wikimedia Commons, credited on the app's main screen and in [CREDITS.md](CREDITS.md)) plus the photos you add from your gallery (`Fotos.kt`), a new one every 5 s, image only. While it is up, a random song plays from the music library shared with Tourbillon (`Musicas.kt`), starting at **35% of the media volume**, then another when it ends; the app behind is paused, and the volume goes back when the cover leaves, unless you changed it. Under the photo (beside it in landscape), never over it: "Instagram is blocked", "Free again at 14:32" and a **Leave** button that goes Home (`Cobertura`). A browser sitting on a blocked site gets the same cover, with a second button, **Use the browser for something else**, that opens a blank Google page in a new tab of that browser, so the rest of the browser stays usable (close the blocked tab: a video still playing in it can bring the cover back). The cover shows only over the Instagram and YouTube apps and over a browser on those sites: never over a bank, the alarm, or anything else.
+3. **Blocked means you are thrown out.** While a site is blocked and its app is in front, a full-screen cover appears over it, with a carousel in the background: very luxurious cars (freely licensed photos from Wikimedia Commons, credited in [CREDITS.md](CREDITS.md), which the app's main screen opens) plus the photos you add from your gallery (`Fotos.kt`), a new one every 5 s, image only. While it is up, a random song plays from the music library shared with Tourbillon (`Musicas.kt`), starting at **35% of the media volume**, then another when it ends; the app behind is paused, and the volume goes back when the cover leaves, unless you changed it. Under the photo (beside it in landscape), never over it: "Instagram is blocked", "Free again at 14:32" and a **Leave** button that goes Home (`Cobertura`). A browser sitting on a blocked site gets the same cover, with a second button, **Use the browser for something else**, that opens a blank Google page in a new tab of that browser, so the rest of the browser stays usable (close the blocked tab: a video still playing in it can bring the cover back). The cover shows only over the Instagram and YouTube apps and over a browser on those sites: never over a bank, the alarm, or anything else.
 4. **Seeing a browser's site needs the DNS tunnel.** Without an accessibility service, the only way to know a browser is on youtube.com is the DNS it asks for. So the shield is a local VPN whose single route is a fake DNS server (`10.215.173.2`); every app's DNS question passes through, the shield notes the ones for Instagram and YouTube (and who asked), and forwards every question to your real DNS and hands the answer straight back. It blocks nothing and your traffic never goes through it. Answers for ruled names get a 10-second lifetime so the browser keeps asking, which is how the shield knows it is still on the site.
 5. **Usage comes from Android's usage history** (the "Usage access" permission), read once per second while the screen is on.
 
@@ -109,10 +109,10 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 Then open **Mistral** and:
 
 1. **Usage access** › Allow › find Mistral › on.
-2. **Display over other apps** › Allow (so a block screen can appear over Instagram and YouTube). Turn on needs this one and usage access.
+2. **Display over other apps** › Allow (so a block screen can appear over Instagram and YouTube). The switch needs this one and usage access.
 3. **Notifications** › Allow › turn them on (Android 13+).
 4. **Unrestricted battery** › Allow (Samsung and others put background apps to sleep).
-5. **Turn on** › Android asks once to let it set up a VPN › OK. A key icon shows in the status bar while the shield is up.
+5. The switch in the status card › Android asks once to let it set up a VPN › OK. A key icon shows in the status bar while the shield is up.
 
 It comes back by itself after a reboot or an update.
 
@@ -136,8 +136,8 @@ Most app blockers watch the screen through an accessibility service and press Ho
 - **A passing failure does not switch it off.** If Android refuses to start the shield, or its tunnel keeps failing, it stops with a "Mistral is off" notice but stays switched on: it tries again at the next boot or when you open the app. If only the tunnel does not come up, the shield stays up and tries it again every 30 s; meanwhile the apps still count, the sites in a browser do not.
 - **A browser on the site.** The shield reads a browser's site from its DNS. Once the browser asks for Instagram/YouTube, it keeps counting while that browser stays in front, even when a playing video asks nothing more; it stops when you leave the browser or the browser asks for another site (a bank page ends it at once). Requests that come with those pages (Google, ads, Facebook CDN) do not end it. Switching to a tab that was already loaded can go unnoticed until you leave the browser.
 - **DNS over TCP** to the shield is not answered. Android uses it only for answers too big for UDP (rare with modern resolvers); such a name can fail to resolve while the shield is on. Set Private DNS to Automatic, not a fixed provider.
-- **Turning it off is possible from Android**: Settings › VPN, or the VPN tile, or uninstalling. So Mistral uses only what it needs to do its job. Mistral is a seatbelt, not a jail. It notifies you when the shield goes down.
-- **Another VPN replaces it.** Android runs one VPN at a time. Neither opening Mistral, nor a reboot, nor an update takes the place back from another VPN; Turn on does. The exception is a VPN limited to some apps that leaves Mistral out: Mistral does not see it and takes its place.
+- **Turning it off is also possible from Android**: Settings › VPN, or the VPN tile, or uninstalling. So Mistral uses only what it needs to do its job. Mistral is a seatbelt, not a jail. It notifies you when the shield goes down.
+- **Another VPN replaces it.** Android runs one VPN at a time. Neither opening Mistral, nor a reboot, nor an update takes the place back from another VPN; switching it on does. The exception is a VPN limited to some apps that leaves Mistral out: Mistral does not see it and takes its place.
 - **Private DNS set to a provider** bypasses the shield (see above).
 - **A browser with its own encrypted DNS** set to a fixed provider (Chrome › Settings › Privacy › Use secure DNS › custom provider) bypasses it for sites. Chrome's default ("automatic", with your current provider) is fine.
 - **The app and the site count differently**: the app by what is on screen (exact), the site by the browser's DNS questions (approximate, see above).
@@ -155,9 +155,9 @@ Most app blockers watch the screen through an accessibility service and press Ho
 | `Estado.kt` | What is saved on the phone: on/off, the single shared round (Instagram + YouTube) and the usage of the day; the screen reads it as `StateFlow` |
 | `FonteDoUso.kt` | The read-only provider that opens the usage of the day (`/dias`) and the last use of the phone (`/celular`) to Chiron, behind the signature permission `USO` |
 | `Notificacoes.kt` | The ongoing status notification (the time used, or what is missing: `oQueFalta`, tested) and the "blocked" heads-up |
-| `MainActivity.kt` | The screen: the shared "Instagram & YouTube" ring, Turn on (there is no off switch), permissions, the Private DNS warning |
+| `MainActivity.kt` | The screen: the shared "Instagram & YouTube" ring with the on/off switch, permissions, the Private DNS warning |
 | `Cobertura.kt` | The full-screen cover shown over a blocked app while it is in front (`SYSTEM_ALERT_WINDOW`); never over a bank |
-| `Carros.kt` | The car photos of the cover's carousel (`res/drawable-nodpi/carro_XX.webp`) and their on-screen credit lines |
+| `Carros.kt` | The car photos of the cover's carousel (`res/drawable-nodpi/carro_XX.webp`) and the address of their credits |
 | `Musicas.kt` | The music library shared with Tourbillon (list, open, add, delete through its `FonteDeSons` provider, signature permission), `volumeDaMusica` (35%) and `sortearSom` (random, never the same song twice in a row) |
 | `Atividade.kt` | Reads Tourbillon's activity stage (`etapa`, `valeAte`) from its provider, off the main thread |
 | `Fotos.kt` | Your gallery photos for the carousel: picked with the system photo picker (no gallery permission), copied into the app at screen size |
@@ -172,7 +172,7 @@ Code and comments are in Portuguese, like the sibling projects; everything on sc
 - **One leash for both (owner, 2026-10-31).** The 7 minutes are Instagram and YouTube together, and the block covers both, so a blocked Instagram cannot be dodged by opening YouTube.
 - **Eject, do not cut.** Cutting the network left the already-loaded feed scrolling and never took you off the screen, so it did not feel like a block. A cover over the app does. The DNS tunnel stays only as a sensor, to tell when a browser is on a blocked site; it forwards every question untouched, so it cannot slow a download or break an app that is not ruled.
 
-- **No off switch.** Once on, the app has no Turn off button: an off switch would make every block a suggestion.
+- **An on/off switch in the status card (owner, 2027-01-01).** Off stays off, also after a reboot, until switched on. It does not reset the round: a block keeps running by the clock. During the Tourbillon activity the switch is locked on. While off, use is not counted, so Chiron gets nothing new.
 
 ## Build
 

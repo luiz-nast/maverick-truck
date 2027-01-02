@@ -13,12 +13,12 @@ class SituacaoTest {
 
     @Test
     fun desligado() {
-        val off = Situacao(Apagado, 0f, "off", "Off", null)
+        val off = Situacao(Apagado, 0f, "off", "Nothing is blocked", null)
         assertEquals(off, situacao(bloqueada, agora, false, null))
         // A etapa da atividade que sobrou na memória não aparece com o escudo desligado
         assertEquals(off, situacao(livre, agora, false, Etapa.CAMINHADA))
         assertEquals(off.copy(linha = "Allow \"Usage access\" to turn it on."), situacao(livre, agora, false, null, "Usage access"))
-        // Ligado sem a permissão: não protege, então também é "Off"
+        // Ligado sem a permissão: não protege, então também nada é bloqueado
         assertEquals(off.copy(linha = "Allow \"Usage access\" to turn it on."), situacao(livre, agora, true, null, "Usage access"))
     }
 

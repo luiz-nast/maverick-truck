@@ -73,6 +73,12 @@ object Notificacoes {
         notificar(ctx, ID_BLOQUEIO + site.ordinal, aviso)
     }
 
+    /** Sem o escudo nada está bloqueado: o "blocked" que ainda estiver na barra sai. */
+    fun tirarBloqueio(ctx: Context) {
+        val nm = ctx.getSystemService(NotificationManager::class.java)
+        for (s in Site.entries) nm.cancel(ID_BLOQUEIO + s.ordinal)
+    }
+
     /** O escudo caiu (a VPN foi tirada, a permissão dela sumiu, ou o Android não o deixou de pé): tocar abre o app pra religar. */
     fun avisarReligar(ctx: Context) {
         val aviso = base(ctx, CANAL_BLOQUEIO, "Mistral is off", "Instagram and YouTube are not limited. Tap to turn it back on.")

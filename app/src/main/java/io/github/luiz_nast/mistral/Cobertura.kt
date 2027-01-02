@@ -134,7 +134,7 @@ class Cobertura(private val ctx: Context, private val aoUsarNavegador: () -> Uni
 
     private fun criar() {
         Fotos.carregar(ctx)
-        fotos = (CARROS.map { it.desenho } + Fotos.lista.value).shuffled()
+        fotos = (CARROS + Fotos.lista.value).shuffled()
         indice = 0
         foto = ImageView(ctx).apply {
             adjustViewBounds = true // a foto inteira, na largura toda; sem caber, encolhe

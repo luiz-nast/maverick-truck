@@ -96,6 +96,14 @@ class Escudo : VpnService() {
         fun ligar(ctx: Context) {
             ctx.startForegroundService(Intent(ctx, Escudo::class.java))
         }
+
+        private const val DESLIGAR = "desligar"
+
+        /** O dono desligou na tela. Vai como pedido: com o túnel de pé, o Android segura o serviço e o stopService não o fecha. */
+        fun desligar(ctx: Context) {
+            Estado.ligar(false)
+            ctx.startService(Intent(ctx, Escudo::class.java).setAction(DESLIGAR))
+        }
     }
 
     private val handler = Handler(Looper.getMainLooper())
@@ -182,9 +190,9 @@ class Escudo : VpnService() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         Estado.carregar(this)
         Notificacoes.criarCanais(this)
-        // Reiniciado pelo Android (intent nulo) com o escudo desligado pelo dono: nada a fazer
-        if (intent == null && !Estado.ligado.value) {
-            stopSelf()
+        // Desligado pelo dono: agora, ou antes de o Android levantar o serviço sozinho (reinício: intent nulo; VPN sempre ativa: a ação dela)
+        if (intent?.action == DESLIGAR || (intent == null || intent.action == SERVICE_INTERFACE) && !Estado.ligado.value) {
+            fechar(startId)
             return START_NOT_STICKY
         }
         ligarEscudo()
@@ -470,9 +478,15 @@ class Escudo : VpnService() {
     private fun cair(desligar: Boolean) {
         if (desligar) Estado.ligar(false)
         Notificacoes.avisarReligar(this)
+        fechar()
+    }
+
+    /** Com o [pedido], um "ligar" que chegou depois dele não é desfeito. */
+    private fun fechar(pedido: Int = -1) {
         soltar()
+        Notificacoes.tirarBloqueio(this)
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
-        stopSelf()
+        stopSelf(pedido)
     }
 
     /** Solta tudo o que o escudo segura: o tique, os avisos do Android, as telas por cima e o túnel. */

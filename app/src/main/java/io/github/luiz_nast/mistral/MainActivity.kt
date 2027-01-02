@@ -1,4 +1,4 @@
-// A tela do app: a rodada (o anel), o botão de ligar (desligar não tem: o dono, 10-31) e as permissões. Quem conta e bloqueia
+// A tela do app: a rodada (o anel), a chave de ligar e desligar e as permissões. Quem conta e bloqueia
 // é o escudo ([Escudo]); aqui só se desenha o [Estado].
 package io.github.luiz_nast.mistral
 
@@ -82,7 +82,12 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
@@ -205,17 +210,13 @@ private fun Tela(onLigar: () -> Unit) {
     ) {
         Text("Mistral", color = Texto, style = MaterialTheme.typography.headlineMedium)
         Text(
-            "Instagram and YouTube, app and site: ${LIVRE_MS / 60_000}\u00a0minutes of use, then ${BLOQUEIO_MS / 60_000}\u00a0minutes blocked. Every $DEVOLVE_1_A_CADA\u00a0seconds away gives 1\u00a0second back.",
+            "${LIVRE_MS / 60_000}\u00a0min of Instagram and YouTube, then a ${BLOQUEIO_MS / 60_000}\u00a0min break.",
             color = Corpo,
         )
         Spacer(Modifier.height(20.dp))
-        CartaoDaSituacao(situacao(rodada, agora, ligado, atividade, falta))
-        // Faltando uma permissão essencial, ligado ou não, nada é bloqueado: o cartão diz "Off" e o que liberar
-        if (!ligado && falta == null) {
-            Spacer(Modifier.height(20.dp))
-            Button(onClick = onLigar, colors = coresCheias(), modifier = Modifier.fillMaxWidth().height(Medida.botao)) {
-                Text("Turn on", fontSize = 16.sp, fontWeight = FontWeight.Bold)
-            }
+        CartaoDaSituacao(situacao(rodada, agora, ligado, atividade, falta)) {
+            // Na atividade quem manda é o Tourbillon: a chave fica presa. Sem uma permissão essencial, só dá para desligar
+            Chave(ligado, presa = ligado && atividade != null, enabled = ligado || falta == null) { if (it) onLigar() else Escudo.desligar(ctx) }
         }
         if (particular != null) {
             Spacer(Modifier.height(12.dp))
@@ -230,23 +231,11 @@ private fun Tela(onLigar: () -> Unit) {
         Spacer(Modifier.height(Medida.entreCartoes))
         CartaoDeFotos()
         Permissoes(if (faltam.isEmpty()) "PERMISSIONS" else "ALLOWED", dadas)
-        Secao("HOW IT COUNTS")
-        Text(
-            "Only the time with the app or the site on screen. Banks and Tourbillon are never blocked.",
-            color = Corpo, style = MaterialTheme.typography.bodyMedium,
-        )
-        // As licenças das fotos de carro pedem o crédito: fica aqui, fora da tela de bloqueio (o dono, 10-31)
-        Secao("PHOTO CREDITS")
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (carro in CARROS) {
-                // O nome da licença não quebra no meio
-                val legenda = carro.legenda.replace(Regex("CC BY.*")) { it.value.replace(' ', '\u00a0').replace('-', '\u2011') }
-                Text(legenda, color = Apagado, style = MaterialTheme.typography.bodySmall)
-            }
-        }
+        Spacer(Modifier.height(Medida.entreCartoes))
+        // As licenças das fotos de carro pedem o crédito: a lista está no endereço, não na tela (o dono, 01-01)
         val enderecos = LocalUriHandler.current
         Text(
-            "Licenses and sources", color = Texto, style = MaterialTheme.typography.bodyMedium, textDecoration = TextDecoration.Underline,
+            "Photo credits", color = Apagado, style = MaterialTheme.typography.bodySmall, textDecoration = TextDecoration.Underline,
             // Sem navegador o openUri lança
             modifier = Modifier.clickable(role = Role.Button) { runCatching { enderecos.openUri(CREDITOS) } }.padding(vertical = 14.dp),
         )
@@ -298,13 +287,12 @@ private fun CartaoDeMusicas(voltas: Int) {
         val lista = nomes
         if (carregou && lista == null) {
             Text(
-                "No song will play: Tourbillon is not available. Open or install it to choose songs.",
+                "Open Tourbillon to choose songs.",
                 color = Corpo, style = MaterialTheme.typography.bodyMedium,
             )
         } else {
             Text(
-                "A random song plays on the block screen, starting at ${(VOLUME_DA_MUSICA * 100).toInt()}% volume. " +
-                    "Same library as Tourbillon.",
+                "Plays on the block screen.",
                 color = Corpo, style = MaterialTheme.typography.bodyMedium,
             )
             Spacer(Modifier.height(8.dp))
@@ -361,7 +349,7 @@ private fun CartaoDeFotos() {
     Column(Modifier.fillMaxWidth().background(Cartao, MaterialTheme.shapes.medium).padding(Medida.dentroCartao)) {
         Text("Photos", color = Texto, style = MaterialTheme.typography.titleMedium)
         Text(
-            "Your photos join the ${CARROS.size} luxury cars on the block screen." + if (fotos.isEmpty()) "" else " Tap one to remove it.",
+            if (fotos.isEmpty()) "Shown on the block screen with the cars." else "Tap a photo to remove it.",
             color = Corpo, style = MaterialTheme.typography.bodyMedium,
         )
         Spacer(Modifier.height(8.dp))
@@ -427,7 +415,7 @@ internal data class Situacao(val cor: Color, val fracao: Float, val centro: Stri
 
 /** [falta]: a permissão sem a qual nada é bloqueado, se alguma. */
 internal fun situacao(rodada: Rodada, agora: Long, ligado: Boolean, atividade: Etapa?, falta: String? = null): Situacao {
-    if (!ligado || falta != null) return Situacao(Apagado, 0f, "off", "Off", falta?.let { "Allow \"$it\" to turn it on." })
+    if (!ligado || falta != null) return Situacao(Apagado, 0f, "off", "Nothing is blocked", falta?.let { "Allow \"$it\" to turn it on." })
     val bloqueada = rodada.bloqueada(agora)
     val restante = rodada.restanteMs(agora)
     val fracao = restante.toFloat() / if (bloqueada) BLOQUEIO_MS else LIVRE_MS
@@ -450,11 +438,10 @@ internal fun situacao(rodada: Rodada, agora: Long, ligado: Boolean, atividade: E
 }
 
 @Composable
-private fun CartaoDaSituacao(c: Situacao) {
-    Row(
-        Modifier.fillMaxWidth().background(Cartao, MaterialTheme.shapes.medium).padding(Medida.dentroCartao),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+private fun CartaoDaSituacao(c: Situacao, chave: @Composable () -> Unit) = Column(
+    Modifier.fillMaxWidth().background(Cartao, MaterialTheme.shapes.medium).padding(horizontal = Medida.dentroCartao),
+) {
+    Row(Modifier.padding(vertical = Medida.dentroCartao), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(84.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.5f)), contentAlignment = Alignment.Center) { // cresce com a letra, para o tempo não cobrir o anel
             Anel(c.fracao, c.cor, Modifier.fillMaxSize())
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -469,6 +456,31 @@ private fun CartaoDaSituacao(c: Situacao) {
             c.linha?.let { Text(it, color = Texto) }
             c.nota?.let { Text(it, color = Corpo, style = MaterialTheme.typography.bodyMedium) }
         }
+    }
+    HorizontalDivider(color = Apagado.copy(alpha = 0.4f))
+    chave()
+}
+
+/** A chave que liga e desliga o Mistral, a linha toda toca. [presa]: ligada, e agora ninguém a desliga. */
+@Composable
+private fun Chave(ligada: Boolean, presa: Boolean, enabled: Boolean, aoMudar: (Boolean) -> Unit) {
+    val toca = enabled && !presa
+    Row(
+        Modifier.fillMaxWidth().toggleable(ligada, enabled = toca, role = Role.Switch, onValueChange = aoMudar).heightIn(min = Medida.botao),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            if (presa) "Locked on by Tourbillon" else if (ligada) "Limit on" else "Limit off",
+            color = if (toca) Texto else Corpo, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f),
+        )
+        Switch(
+            ligada, onCheckedChange = null, enabled = toca,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = Fundo, checkedTrackColor = Texto,
+                uncheckedThumbColor = Corpo, uncheckedTrackColor = Fundo, uncheckedBorderColor = Corpo,
+                disabledCheckedThumbColor = Cartao, disabledCheckedTrackColor = Apagado,
+            ),
+        )
     }
 }
 

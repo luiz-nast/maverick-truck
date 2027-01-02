@@ -16,7 +16,7 @@ The car photos on the block screen come from [Wikimedia Commons](https://commons
 | `app/src/main/res/drawable-nodpi/carro_10.webp` | Ferrari LaFerrari | Axion23 | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) | [File:LaFerrari in Beverly Hills (14563979888).jpg](https://commons.wikimedia.org/wiki/File:LaFerrari_in_Beverly_Hills_(14563979888).jpg) |
 | `app/src/main/res/drawable-nodpi/carro_12.webp` | Aston Martin Valkyrie | Vauxford | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [File:2019 Aston Martin Valkyrie AMR Pro 6.5 Front.jpg](https://commons.wikimedia.org/wiki/File:2019_Aston_Martin_Valkyrie_AMR_Pro_6.5_Front.jpg) |
 
-Under CC BY-SA, these resized and re-encoded copies are shared under the same license as each original. The block screen shows only the photos; the car, the author and the license of each one are listed on the app's main screen ("Photo credits"), with the address of this file, which has the license and source links.
+Under CC BY-SA, these resized and re-encoded copies are shared under the same license as each original. The block screen shows only the photos; the car, the author and the license of each one are in the table above, which "Photo credits" on the app's main screen opens.
 
 ## App icon
 
