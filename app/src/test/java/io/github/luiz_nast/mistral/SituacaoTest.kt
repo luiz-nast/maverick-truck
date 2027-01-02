@@ -44,6 +44,6 @@ class SituacaoTest {
             Situacao(Apagado, fracao, centro, "Tourbillon", primeira, segunda)
         assertEquals(cartao(270f / 420, "paused", "● Instagram free", "▬ YouTube blocked"), situacao(livre, agora, true, Etapa.CAMINHADA))
         assertEquals(cartao(270f / 420, "paused", "● YouTube free", "▬ Instagram blocked"), situacao(livre, agora, true, Etapa.CAMERA))
-        assertEquals(cartao(10f / 15, "10:00", "▬ Instagram blocked", "▬ YouTube blocked"), situacao(bloqueada, agora, true, Etapa.CONVERSA))
+        assertEquals(cartao(10f / 15, "10:00", "▬ Instagram blocked", "▬ YouTube blocked").copy(estado = "Tourbillon · break"), situacao(bloqueada, agora, true, Etapa.CONVERSA))
     }
 }

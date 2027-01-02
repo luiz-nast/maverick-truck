@@ -311,7 +311,7 @@ private fun CartaoDeMusicas(voltas: Int) {
     Cabecalho("Music", lista?.size ?: 0, ocupado, { escolher.launch(arrayOf("audio/*")) }.takeIf { carregou && lista != null })
     if (!carregou || lista.isNullOrEmpty()) {
         Text(
-            if (!carregou) "…" else if (lista == null) "Install or open Tourbillon" else "—",
+            if (!carregou) "Loading…" else if (lista == null) "Install or open Tourbillon" else "None",
             color = Corpo, style = MaterialTheme.typography.bodyMedium,
         )
     } else {
@@ -426,10 +426,10 @@ internal fun situacao(rodada: Rodada, agora: Long, ligado: Boolean, atividade: E
     val bloqueada = rodada.bloqueada(agora)
     val restante = rodada.restanteMs(agora)
     val fracao = restante.toFloat() / if (bloqueada) BLOQUEIO_MS else LIVRE_MS
-    // Na atividade quem manda nos sites é o Tourbillon: "Free" ou "Blocked" da rodada mentiria. O bloqueio, pelo relógio, segue
+    // Na atividade quem manda nos sites é o Tourbillon: "Free" ou "Blocked" da rodada mentiria. O bloqueio, pelo relógio, segue, e o título diz que o tempo é dele
     if (atividade != null) {
         val (primeira, segunda) = atividade.linhas()
-        return Situacao(Apagado, fracao, if (bloqueada) mmss(restante) else "paused", "Tourbillon", primeira, segunda)
+        return Situacao(Apagado, fracao, if (bloqueada) mmss(restante) else "paused", if (bloqueada) "Tourbillon · break" else "Tourbillon", primeira, segunda)
     }
     return if (bloqueada) {
         Situacao(Vermelho, fracao, mmss(restante), "▬ Blocked", juntos, "Free at ${"%tR".format(rodada.bloqueadoAte)}")
